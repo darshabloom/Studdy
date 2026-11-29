@@ -1215,6 +1215,58 @@ describe.skipIf(!available)('tutor-facing projection privacy (integration)', () 
       }
     });
 
+    it.each([0, 1])(
+      'reconciles a standalone hold only when its deadline has passed (%i ms remaining)',
+      async (remaining) => {
+        const fixture = await buildFixture(`boundary-${randomUUID().slice(0, 8)}`);
+        const start = future(165);
+        const sent = await sendTo(fixture, 0, [start, altStart(start)]);
+        const now = new Date();
+        const endAt = new Date(start.getTime() + 60 * 60_000);
+        const { sql, db } = createDatabaseClient();
+        try {
+          const [old] = await db
+            .insert(tutorTimeReservations)
+            .values({
+              tutorProfileId: fixture.tutors[0]!.tutorProfileId,
+              startAt: start,
+              endAt,
+              effectiveEndAt: endAt,
+              gapMinutes: 0,
+              statusCode: 'active',
+              reservationTypeCode: 'request_hold',
+              expiresAt: new Date(now.getTime() + remaining),
+            })
+            .returning({ id: tutorTimeReservations.id });
+          const accept = acceptTutorRequestTime({
+            reference: sent.reference,
+            tutorProfileId: fixture.tutors[0]!.tutorProfileId,
+            tutorRequestTimeOptionId: sent.optionIds[0]!,
+            actorUserId: fixture.tutors[0]!.userId,
+            correlationId: `cor_${randomUUID()}`,
+            now,
+          });
+          if (remaining === 0) {
+            await expect(accept).resolves.toMatchObject({ startAt: start });
+          } else {
+            await expect(accept).rejects.toBeInstanceOf(TimeNoLongerAvailableError);
+          }
+          const [previous] = await db
+            .select()
+            .from(tutorTimeReservations)
+            .where(eq(tutorTimeReservations.id, old!.id));
+          expect(previous!.statusCode).toBe(remaining === 0 ? 'released' : 'active');
+          const holds = await db
+            .select()
+            .from(tutorTimeReservations)
+            .where(eq(tutorTimeReservations.tutorProfileId, fixture.tutors[0]!.tutorProfileId));
+          expect(holds.filter((row) => row.statusCode === 'active')).toHaveLength(1);
+        } finally {
+          await sql.end();
+        }
+      },
+    );
+
     it('refuses a second acceptance on the same request', async () => {
       // D-4: one accepted time per request, and the database enforces it even
       // if the status guard were wrong.
