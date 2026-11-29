@@ -978,36 +978,69 @@ export async function expireOverdueRequests(options: {
   readonly correlationId: string;
   readonly batchSize?: number;
   readonly now?: Date;
+  readonly reservationConflict?: {
+    readonly tutorProfileId: string;
+    readonly startAt: Date;
+    readonly effectiveEndAt: Date;
+  };
 }): Promise<ExpireRequestsResult> {
   const { sql, db } = createDatabaseClient();
   const now = options.now ?? new Date();
   const batchSize = options.batchSize ?? 200;
   try {
     return await db.transaction(async (tx) => {
-      const due = await tx
-        .select({ id: tutorRequests.id, ilrId: tutorRequests.intendedLessonRequestId })
-        .from(tutorRequests)
-        .where(and(eq(tutorRequests.statusCode, 'sent'), lte(tutorRequests.respondByAt, now)))
-        .limit(batchSize)
-        .for('update', { skipLocked: true });
+      const conflict = options.reservationConflict;
+      const linkedScope =
+        conflict === undefined
+          ? undefined
+          : and(
+              eq(tutorRequests.tutorProfileId, conflict.tutorProfileId),
+              exists(
+                tx
+                  .select({ one: tutorTimeReservations.id })
+                  .from(tutorTimeReservations)
+                  .where(
+                    and(
+                      eq(tutorTimeReservations.tutorRequestId, tutorRequests.id),
+                      eq(tutorTimeReservations.tutorProfileId, conflict.tutorProfileId),
+                      eq(tutorTimeReservations.statusCode, 'active'),
+                      eq(tutorTimeReservations.reservationTypeCode, 'request_hold'),
+                      lt(tutorTimeReservations.startAt, conflict.effectiveEndAt),
+                      gt(tutorTimeReservations.effectiveEndAt, conflict.startAt),
+                    ),
+                  ),
+              ),
+            );
+      const due =
+        conflict === undefined
+          ? await tx
+              .select({ id: tutorRequests.id, ilrId: tutorRequests.intendedLessonRequestId })
+              .from(tutorRequests)
+              .where(and(eq(tutorRequests.statusCode, 'sent'), lte(tutorRequests.respondByAt, now)))
+              .limit(batchSize)
+              .for('update', { skipLocked: true })
+          : [];
 
       const dueIds = due.map((row) => row.id);
       // Unattached temporary holds have no request lifecycle to close. Their
       // own explicit deadline is authoritative; a missing deadline is not.
       // Keep the row for history and never release a confirmed reservation.
-      const standaloneHolds = await tx
-        .select({ id: tutorTimeReservations.id })
-        .from(tutorTimeReservations)
-        .where(
-          and(
-            isNull(tutorTimeReservations.tutorRequestId),
-            eq(tutorTimeReservations.reservationTypeCode, 'request_hold'),
-            eq(tutorTimeReservations.statusCode, 'active'),
-            lte(tutorTimeReservations.expiresAt, now),
-          ),
-        )
-        .limit(batchSize)
-        .for('update', { skipLocked: true });
+      const standaloneHolds =
+        conflict === undefined
+          ? await tx
+              .select({ id: tutorTimeReservations.id })
+              .from(tutorTimeReservations)
+              .where(
+                and(
+                  isNull(tutorTimeReservations.tutorRequestId),
+                  eq(tutorTimeReservations.reservationTypeCode, 'request_hold'),
+                  eq(tutorTimeReservations.statusCode, 'active'),
+                  lte(tutorTimeReservations.expiresAt, now),
+                ),
+              )
+              .limit(batchSize)
+              .for('update', { skipLocked: true })
+          : [];
 
       let releasedHolds = 0;
       if (standaloneHolds.length > 0) {
@@ -1100,6 +1133,7 @@ export async function expireOverdueRequests(options: {
         })
         .where(
           and(
+            linkedScope,
             eq(tutorRequests.statusCode, 'accepted'),
             lte(tutorRequests.acceptanceHoldExpiresAt, now),
           ),
@@ -1122,6 +1156,7 @@ export async function expireOverdueRequests(options: {
                 lapsedAcceptances.map((row) => row.id),
               ),
               eq(tutorTimeReservations.statusCode, 'active'),
+              eq(tutorTimeReservations.reservationTypeCode, 'request_hold'),
             ),
           )
           .returning({ id: tutorTimeReservations.id });
@@ -1204,6 +1239,7 @@ export async function expireOverdueRequests(options: {
         )
         .where(
           and(
+            linkedScope,
             eq(tutorRequests.statusCode, 'selected'),
             /*
              * The payment deadline where there is one, the acceptance hold
@@ -1391,39 +1427,47 @@ export async function expireOverdueRequests(options: {
       // (design §8.1). A request may thus become unanswerable before its own
       // deadline; it still expires on its own clock, so its terminal timing
       // stays driven by the tutor rather than by anyone else's activity.
-      await tx
-        .update(requestTimeOptions)
-        .set({ statusCode: 'lapsed', updatedAt: now })
-        .where(
-          and(eq(requestTimeOptions.statusCode, 'offered'), lte(requestTimeOptions.startsAt, now)),
-        );
-      await tx
-        .update(tutorRequestTimeOptions)
-        .set({ statusCode: 'lapsed', updatedAt: now })
-        .where(
-          and(
-            eq(tutorRequestTimeOptions.statusCode, 'offered'),
-            lte(tutorRequestTimeOptions.startsAt, now),
-          ),
-        );
+      if (conflict === undefined) {
+        await tx
+          .update(requestTimeOptions)
+          .set({ statusCode: 'lapsed', updatedAt: now })
+          .where(
+            and(
+              eq(requestTimeOptions.statusCode, 'offered'),
+              lte(requestTimeOptions.startsAt, now),
+            ),
+          );
+        await tx
+          .update(tutorRequestTimeOptions)
+          .set({ statusCode: 'lapsed', updatedAt: now })
+          .where(
+            and(
+              eq(tutorRequestTimeOptions.statusCode, 'offered'),
+              lte(tutorRequestTimeOptions.startsAt, now),
+            ),
+          );
+      }
 
       // Close any ILR past its decision deadline, or with nothing live left.
       const candidateIlrIds = [
         ...new Set([...due.map((row) => row.ilrId), ...lapsedAcceptances.map((row) => row.ilrId)]),
       ];
-      const overdue = await tx
-        .select({ id: intendedLessonRequests.id })
-        .from(intendedLessonRequests)
-        .where(
-          and(
-            inArray(intendedLessonRequests.statusCode, [
-              'awaiting_responses',
-              'ready_for_selection',
-            ]),
-            lte(intendedLessonRequests.decisionDeadlineAt, now),
-          ),
-        )
-        .limit(batchSize);
+      const overdue =
+        conflict === undefined
+          ? await tx
+              .select({ id: intendedLessonRequests.id })
+              .from(intendedLessonRequests)
+              .where(
+                and(
+                  inArray(intendedLessonRequests.statusCode, [
+                    'awaiting_responses',
+                    'ready_for_selection',
+                  ]),
+                  lte(intendedLessonRequests.decisionDeadlineAt, now),
+                ),
+              )
+              .limit(batchSize)
+          : [];
 
       /*
        * REQUESTS WITH NOTHING LIVE LEFT — the case the comment above has
@@ -1440,31 +1484,34 @@ export async function expireOverdueRequests(options: {
        * ILR closure. The sweep runs every minute, so the family learns within
        * about a minute of the last decline instead of at the deadline.
        */
-      const exhausted = await tx
-        .select({ id: intendedLessonRequests.id })
-        .from(intendedLessonRequests)
-        .where(
-          and(
-            inArray(intendedLessonRequests.statusCode, [
-              'awaiting_responses',
-              'ready_for_selection',
-            ]),
-            not(
-              exists(
-                tx
-                  .select({ one: tutorRequests.id })
-                  .from(tutorRequests)
-                  .where(
-                    and(
-                      eq(tutorRequests.intendedLessonRequestId, intendedLessonRequests.id),
-                      inArray(tutorRequests.statusCode, ['sent', 'accepted', 'selected']),
+      const exhausted =
+        conflict === undefined
+          ? await tx
+              .select({ id: intendedLessonRequests.id })
+              .from(intendedLessonRequests)
+              .where(
+                and(
+                  inArray(intendedLessonRequests.statusCode, [
+                    'awaiting_responses',
+                    'ready_for_selection',
+                  ]),
+                  not(
+                    exists(
+                      tx
+                        .select({ one: tutorRequests.id })
+                        .from(tutorRequests)
+                        .where(
+                          and(
+                            eq(tutorRequests.intendedLessonRequestId, intendedLessonRequests.id),
+                            inArray(tutorRequests.statusCode, ['sent', 'accepted', 'selected']),
+                          ),
+                        ),
                     ),
                   ),
-              ),
-            ),
-          ),
-        )
-        .limit(batchSize);
+                ),
+              )
+              .limit(batchSize)
+          : [];
 
       const toConsider = [
         ...new Set([
@@ -1631,6 +1678,36 @@ export async function acceptTutorRequestTime(
         ),
       );
     if (request === undefined || request.statusCode !== 'sent') throw new RequestNotOpenError();
+
+    const [option] = await db
+      .select({ startAt: tutorRequestTimeOptions.startsAt, endAt: tutorRequestTimeOptions.endsAt })
+      .from(tutorRequestTimeOptions)
+      .where(
+        and(
+          eq(tutorRequestTimeOptions.id, input.tutorRequestTimeOptionId),
+          eq(tutorRequestTimeOptions.tutorRequestId, request.id),
+          eq(tutorRequestTimeOptions.statusCode, 'offered'),
+        ),
+      );
+    if (option === undefined) throw new TimeNoLongerAvailableError();
+    const [profile] = await db
+      .select({ minimumGapMinutes: tutorProfiles.minimumGapMinutes })
+      .from(tutorProfiles)
+      .where(eq(tutorProfiles.id, request.tutorProfileId));
+    const gap = profile?.minimumGapMinutes ?? DEFAULT_MINIMUM_GAP_MINUTES;
+    // Reuse the lifecycle sweep before taking any new request locks. If a
+    // conflicting payment is busy, it stays protected and the subsequent
+    // exclusion constraint refuses the new reservation. The acceptance
+    // transaction rechecks ownership, status and current gap independently.
+    await expireOverdueRequests({
+      correlationId: input.correlationId,
+      now,
+      reservationConflict: {
+        tutorProfileId: request.tutorProfileId,
+        startAt: option.startAt,
+        effectiveEndAt: new Date(option.endAt.getTime() + gap * 60_000),
+      },
+    });
 
     return await db.transaction(async (tx) => {
       // 1. Claim exactly one still-offered option. Zero rows means it was

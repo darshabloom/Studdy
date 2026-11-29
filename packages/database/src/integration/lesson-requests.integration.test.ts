@@ -1267,6 +1267,52 @@ describe.skipIf(!available)('tutor-facing projection privacy (integration)', () 
       },
     );
 
+    it('reuses an expired linked hold without waiting for the scheduler', async () => {
+      const fixture = await buildFixture(`linked-boundary-${randomUUID().slice(0, 8)}`);
+      const start = future(168);
+      const first = await sendTo(fixture, 0, [start, altStart(start)]);
+      const second = await sendTo(fixture, 0, [start, altStart(start)]);
+      const base = {
+        tutorProfileId: fixture.tutors[0]!.tutorProfileId,
+        actorUserId: fixture.tutors[0]!.userId,
+      };
+      await acceptTutorRequestTime({
+        ...base,
+        reference: first.reference,
+        tutorRequestTimeOptionId: first.optionIds[0]!,
+        correlationId: `cor_${randomUUID()}`,
+      });
+      const now = new Date();
+      const { sql, db } = createDatabaseClient();
+      try {
+        await db
+          .update(tutorRequests)
+          .set({ acceptanceHoldExpiresAt: now })
+          .where(eq(tutorRequests.reference, first.reference));
+        await acceptTutorRequestTime({
+          ...base,
+          reference: second.reference,
+          tutorRequestTimeOptionId: second.optionIds[0]!,
+          correlationId: `cor_${randomUUID()}`,
+          now,
+        });
+        const [old] = await db
+          .select()
+          .from(tutorRequests)
+          .where(eq(tutorRequests.reference, first.reference));
+        expect(old!.statusCode).toBe('closed');
+        expect(old!.closeReasonCode).toBe('selection_window_lapsed');
+        const holds = await db
+          .select()
+          .from(tutorTimeReservations)
+          .where(eq(tutorTimeReservations.tutorProfileId, base.tutorProfileId));
+        expect(holds.filter((row) => row.statusCode === 'active')).toHaveLength(1);
+        expect(holds.find((row) => row.tutorRequestId === old!.id)?.statusCode).toBe('released');
+      } finally {
+        await sql.end();
+      }
+    });
+
     it('refuses a second acceptance on the same request', async () => {
       // D-4: one accepted time per request, and the database enforces it even
       // if the status guard were wrong.
@@ -2014,6 +2060,67 @@ describe.skipIf(!available)('tutor-facing projection privacy (integration)', () 
         await sql.end();
       }
     };
+
+    it.each(['requires_payment', 'processing', 'succeeded'])(
+      'reconciles a conflicting selected hold safely with payment %s',
+      async (paymentStatus) => {
+        const scenario = await twoAcceptances(`scoped-pay-${randomUUID().slice(0, 8)}`);
+        const facts = await winnerFacts(scenario.winner);
+        const tutor = scenario.fixture.tutors[0]!;
+        const selectedAt = minutesBefore(facts.startAt, 600);
+        await selectAcceptedTutorRequest({
+          reference: scenario.ilrReference,
+          studentProfileIds: scenario.studentProfileIds,
+          tutorRequestReference: scenario.winner,
+          actorUserId: scenario.fixture.requesterUserId,
+          correlationId: `cor_${randomUUID()}`,
+          now: selectedAt,
+        });
+        await writePaymentFor(scenario.winner, paymentStatus);
+        const now = new Date(selectedAt.getTime() + 61 * 60_000);
+        const scope = {
+          startAt: facts.startAt,
+          effectiveEndAt: new Date(facts.startAt.getTime() + 60 * 60_000),
+        };
+        const { sql, db } = createDatabaseClient();
+        try {
+          await expireOverdueRequests({
+            correlationId: `cor_${randomUUID()}`,
+            now,
+            reservationConflict: {
+              ...scope,
+              tutorProfileId: scenario.fixture.tutors[2]!.tutorProfileId,
+            },
+          });
+          const [untouched] = await db
+            .select()
+            .from(tutorRequests)
+            .where(eq(tutorRequests.id, facts.id));
+          expect(untouched!.statusCode).toBe('selected');
+
+          for (let attempt = 0; attempt < 2; attempt += 1) {
+            await expireOverdueRequests({
+              correlationId: `cor_${randomUUID()}`,
+              now,
+              reservationConflict: { ...scope, tutorProfileId: tutor.tutorProfileId },
+            });
+          }
+          const [winner] = await db
+            .select()
+            .from(tutorRequests)
+            .where(eq(tutorRequests.id, facts.id));
+          const [hold] = await db
+            .select()
+            .from(tutorTimeReservations)
+            .where(eq(tutorTimeReservations.tutorRequestId, facts.id));
+          const shouldRelease = paymentStatus === 'requires_payment';
+          expect(winner!.statusCode).toBe(shouldRelease ? 'closed' : 'selected');
+          expect(hold!.statusCode).toBe(shouldRelease ? 'released' : 'active');
+        } finally {
+          await sql.end();
+        }
+      },
+    );
 
     /** Select a winner, then sweep well past the deadline. */
     const selectThenSweep = async (
