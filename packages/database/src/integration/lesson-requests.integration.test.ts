@@ -2061,6 +2061,67 @@ describe.skipIf(!available)('tutor-facing projection privacy (integration)', () 
       }
     };
 
+    it.each(['requires_payment', 'processing', 'succeeded'])(
+      'reconciles a conflicting selected hold safely with payment %s',
+      async (paymentStatus) => {
+        const scenario = await twoAcceptances(`scoped-pay-${randomUUID().slice(0, 8)}`);
+        const facts = await winnerFacts(scenario.winner);
+        const tutor = scenario.fixture.tutors[0]!;
+        const selectedAt = minutesBefore(facts.startAt, 600);
+        await selectAcceptedTutorRequest({
+          reference: scenario.ilrReference,
+          studentProfileIds: scenario.studentProfileIds,
+          tutorRequestReference: scenario.winner,
+          actorUserId: scenario.fixture.requesterUserId,
+          correlationId: `cor_${randomUUID()}`,
+          now: selectedAt,
+        });
+        await writePaymentFor(scenario.winner, paymentStatus);
+        const now = new Date(selectedAt.getTime() + 61 * 60_000);
+        const scope = {
+          startAt: facts.startAt,
+          effectiveEndAt: new Date(facts.startAt.getTime() + 60 * 60_000),
+        };
+        const { sql, db } = createDatabaseClient();
+        try {
+          await expireOverdueRequests({
+            correlationId: `cor_${randomUUID()}`,
+            now,
+            reservationConflict: {
+              ...scope,
+              tutorProfileId: scenario.fixture.tutors[2]!.tutorProfileId,
+            },
+          });
+          const [untouched] = await db
+            .select()
+            .from(tutorRequests)
+            .where(eq(tutorRequests.id, facts.id));
+          expect(untouched!.statusCode).toBe('selected');
+
+          for (let attempt = 0; attempt < 2; attempt += 1) {
+            await expireOverdueRequests({
+              correlationId: `cor_${randomUUID()}`,
+              now,
+              reservationConflict: { ...scope, tutorProfileId: tutor.tutorProfileId },
+            });
+          }
+          const [winner] = await db
+            .select()
+            .from(tutorRequests)
+            .where(eq(tutorRequests.id, facts.id));
+          const [hold] = await db
+            .select()
+            .from(tutorTimeReservations)
+            .where(eq(tutorTimeReservations.tutorRequestId, facts.id));
+          const shouldRelease = paymentStatus === 'requires_payment';
+          expect(winner!.statusCode).toBe(shouldRelease ? 'closed' : 'selected');
+          expect(hold!.statusCode).toBe(shouldRelease ? 'released' : 'active');
+        } finally {
+          await sql.end();
+        }
+      },
+    );
+
     /** Select a winner, then sweep well past the deadline. */
     const selectThenSweep = async (
       label: string,
