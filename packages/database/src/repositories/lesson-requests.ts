@@ -1,4 +1,4 @@
-import { and, eq, exists, inArray, isNotNull, isNull, lte, ne, not, or } from 'drizzle-orm';
+import { and, eq, exists, gt, inArray, isNotNull, isNull, lt, lte, ne, not, or } from 'drizzle-orm';
 import {
   acceptanceHoldExpiry,
   assignPositions,
@@ -1690,13 +1690,38 @@ export async function acceptTutorRequestTime(
         .where(eq(tutorProfiles.id, request.tutorProfileId));
       const gapMinutes = gapRow?.minimumGapMinutes ?? DEFAULT_MINIMUM_GAP_MINUTES;
 
+      const effectiveEndAt = new Date(claimed.endAt.getTime() + gapMinutes * 60_000);
+
+      // Reconcile only expired, unattached holds that conflict with this
+      // reservation. Linked requests require their own lifecycle and payment
+      // guards. The exclusion constraint remains the final concurrency guard.
+      await tx
+        .update(tutorTimeReservations)
+        .set({
+          statusCode: 'released',
+          releasedAt: now,
+          releaseReasonCode: 'request_expired',
+          updatedAt: now,
+        })
+        .where(
+          and(
+            eq(tutorTimeReservations.tutorProfileId, request.tutorProfileId),
+            eq(tutorTimeReservations.statusCode, 'active'),
+            eq(tutorTimeReservations.reservationTypeCode, 'request_hold'),
+            isNull(tutorTimeReservations.tutorRequestId),
+            lte(tutorTimeReservations.expiresAt, now),
+            lt(tutorTimeReservations.startAt, effectiveEndAt),
+            gt(tutorTimeReservations.effectiveEndAt, claimed.startAt),
+          ),
+        );
+
       await tx.insert(tutorTimeReservations).values({
         tutorProfileId: request.tutorProfileId,
         tutorRequestId: request.id,
         startAt: claimed.startAt,
         endAt: claimed.endAt,
         gapMinutes,
-        effectiveEndAt: new Date(claimed.endAt.getTime() + gapMinutes * 60_000),
+        effectiveEndAt,
         statusCode: 'active',
         reservationTypeCode: 'request_hold',
         expiresAt: holdExpiresAt,
