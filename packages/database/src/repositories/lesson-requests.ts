@@ -1432,7 +1432,10 @@ export async function expireOverdueRequests(options: {
           .update(requestTimeOptions)
           .set({ statusCode: 'lapsed', updatedAt: now })
           .where(
-            and(eq(requestTimeOptions.statusCode, 'offered'), lte(requestTimeOptions.startsAt, now)),
+            and(
+              eq(requestTimeOptions.statusCode, 'offered'),
+              lte(requestTimeOptions.startsAt, now),
+            ),
           );
         await tx
           .update(tutorRequestTimeOptions)
