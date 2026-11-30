@@ -16,6 +16,7 @@ import {
   createAvailabilityRule,
   listAvailabilityExceptions,
   listAvailabilityRules,
+  listTutorReservations,
   updateAvailabilityException,
   updateAvailabilityRule,
 } from '../repositories/availability';
@@ -176,6 +177,43 @@ describe.skipIf(!available)('availability repository', () => {
       (slot) => slot.startAt.getTime() === target.startAt.getTime(),
     );
     expect(stillOffered).toBe(false);
+  });
+
+  it('ignores an expired standalone hold at equality without changing its history', async () => {
+    const now = new Date();
+    const to = new Date(now.getTime() + 14 * 86_400_000);
+    const query = { tutorProfileIds: [tutorAId], from: now, to, durationMinutes: 60 };
+    const before = await bookableSlotsForTutors({ ...query, now });
+    const target = before.get(tutorAId)![0]!;
+    const [hold] = await db
+      .insert(tutorTimeReservations)
+      .values({
+        tutorProfileId: tutorAId,
+        startAt: target.startAt,
+        endAt: target.endAt,
+        effectiveEndAt: target.endAt,
+        gapMinutes: 0,
+        reservationTypeCode: 'request_hold',
+        statusCode: 'active',
+        expiresAt: now,
+      })
+      .returning({ id: tutorTimeReservations.id });
+    createdReservationIds.push(hold!.id);
+
+    for (const offset of [-1, 0, 1]) {
+      const clock = new Date(now.getTime() + offset);
+      const visible = await listTutorReservations(tutorAId, now, to, clock);
+      const offered = await bookableSlotsForTutors({ ...query, now: clock });
+      expect(visible.some((row) => row.id === hold!.id)).toBe(offset < 0);
+      expect(
+        offered.get(tutorAId)?.some((slot) => slot.startAt.getTime() === target.startAt.getTime()),
+      ).toBe(offset >= 0);
+    }
+    const [stored] = await db
+      .select()
+      .from(tutorTimeReservations)
+      .where(eq(tutorTimeReservations.id, hold!.id));
+    expect(stored!.statusCode).toBe('active');
   });
 
   it('subtracts a blocked period the tutor entered', async () => {

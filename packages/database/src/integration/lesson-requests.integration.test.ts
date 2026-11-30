@@ -18,7 +18,12 @@ import {
 } from '../repositories/lesson-requests';
 import { listRequestsForTutor, listRequestsForStudents } from '../repositories/request-projections';
 import { setRuleSetting } from '../repositories/rule-settings';
-import { setTutorMinimumGapMinutes, tutorMinimumGapMinutes } from '../repositories/availability';
+import {
+  bookableSlotsForTutors,
+  listTutorReservations,
+  setTutorMinimumGapMinutes,
+  tutorMinimumGapMinutes,
+} from '../repositories/availability';
 import {
   auditEvents,
   availabilityExceptions,
@@ -2139,6 +2144,37 @@ describe.skipIf(!available)('tutor-facing projection privacy (integration)', () 
         };
         const { sql, db } = createDatabaseClient();
         try {
+          // Calendar reads agree before reconciliation and preserve the stored row.
+          const visible = await listTutorReservations(
+            tutor.tutorProfileId,
+            scope.startAt,
+            scope.effectiveEndAt,
+            now,
+          );
+          const offered = await bookableSlotsForTutors({
+            tutorProfileIds: [tutor.tutorProfileId],
+            from: scope.startAt,
+            to: scope.effectiveEndAt,
+            durationMinutes: 60,
+            // Request fixtures use a whole-minute grid rather than quarter hours.
+            stepMinutes: 1,
+            now,
+          });
+          const shouldBlock = paymentStatus !== 'requires_payment';
+          expect(visible.some((row) => row.startAt.getTime() === facts.startAt.getTime())).toBe(
+            shouldBlock,
+          );
+          expect(
+            offered
+              .get(tutor.tutorProfileId)
+              ?.some((slot) => slot.startAt.getTime() === facts.startAt.getTime()),
+          ).toBe(!shouldBlock);
+          const [beforeSweep] = await db
+            .select()
+            .from(tutorTimeReservations)
+            .where(eq(tutorTimeReservations.tutorRequestId, facts.id));
+          expect(beforeSweep!.statusCode).toBe('active');
+
           await expireOverdueRequests({
             correlationId: `cor_${randomUUID()}`,
             now,

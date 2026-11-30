@@ -1,4 +1,18 @@
-import { and, asc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  eq,
+  gt,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  lte,
+  ne,
+  notExists,
+  or,
+} from 'drizzle-orm';
 import {
   DEFAULT_MINIMUM_GAP_MINUTES,
   bookableSlots,
@@ -8,14 +22,17 @@ import {
   type LessonFormatScope,
   type RecurringRule,
 } from '@studdy/domain/availability';
-import { createDatabaseClient } from '../client';
+import { createDatabaseClient, type DatabaseClient } from '../client';
 import {
   availabilityExceptions,
   availabilityRules,
+  intendedLessonRequests,
+  payments,
   services,
   serviceVersions,
   studentSubjectSections,
   tutorProfiles,
+  tutorRequests,
   tutorTimeReservations,
 } from '../schema/index';
 import { publiclyListedTutor } from './tutor-visibility';
@@ -390,10 +407,76 @@ export interface TutorReservationRecord {
   readonly expiresAt: Date | null;
 }
 
+/**
+ * Read-only counterpart of the scoped expiry lifecycle. Only positively
+ * identified releasable holds stop blocking. Unknown states stay protected.
+ * Booking transactions still reconcile and enforce the exclusion constraint.
+ */
+function blockingReservation(db: DatabaseClient['db'], now: Date) {
+  const releasableLinked = db
+    .select({ id: tutorRequests.id })
+    .from(tutorRequests)
+    .innerJoin(
+      intendedLessonRequests,
+      eq(tutorRequests.intendedLessonRequestId, intendedLessonRequests.id),
+    )
+    .where(
+      and(
+        eq(tutorRequests.id, tutorTimeReservations.tutorRequestId),
+        eq(tutorRequests.tutorProfileId, tutorTimeReservations.tutorProfileId),
+        ne(intendedLessonRequests.statusCode, 'fulfilled'),
+        or(
+          and(
+            eq(tutorRequests.statusCode, 'accepted'),
+            lte(tutorRequests.acceptanceHoldExpiresAt, now),
+          ),
+          and(
+            eq(tutorRequests.statusCode, 'selected'),
+            eq(intendedLessonRequests.statusCode, 'awaiting_payment'),
+            or(
+              and(
+                isNotNull(tutorRequests.paymentDeadlineAt),
+                lte(tutorRequests.paymentDeadlineAt, now),
+              ),
+              and(
+                isNull(tutorRequests.paymentDeadlineAt),
+                lte(tutorRequests.acceptanceHoldExpiresAt, now),
+              ),
+            ),
+          ),
+        ),
+        notExists(
+          db
+            .select({ id: payments.id })
+            .from(payments)
+            .where(
+              and(
+                eq(payments.tutorRequestId, tutorRequests.id),
+                inArray(payments.statusCode, ['processing', 'succeeded']),
+              ),
+            ),
+        ),
+      ),
+    );
+
+  return and(
+    eq(tutorTimeReservations.statusCode, 'active'),
+    or(
+      ne(tutorTimeReservations.reservationTypeCode, 'request_hold'),
+      and(
+        isNull(tutorTimeReservations.tutorRequestId),
+        or(isNull(tutorTimeReservations.expiresAt), gt(tutorTimeReservations.expiresAt, now)),
+      ),
+      and(isNotNull(tutorTimeReservations.tutorRequestId), notExists(releasableLinked)),
+    ),
+  );
+}
+
 export async function listTutorReservations(
   tutorProfileId: string,
   from: Date,
   to: Date,
+  now = new Date(),
 ): Promise<readonly TutorReservationRecord[]> {
   const { sql: client, db } = createDatabaseClient();
   try {
@@ -409,7 +492,7 @@ export async function listTutorReservations(
       .where(
         and(
           eq(tutorTimeReservations.tutorProfileId, tutorProfileId),
-          eq(tutorTimeReservations.statusCode, 'active'),
+          blockingReservation(db, now),
           lte(tutorTimeReservations.startAt, to),
           gte(tutorTimeReservations.endAt, from),
         ),
@@ -571,14 +654,21 @@ export async function bookableSlotsForTutors(
         tutorProfileId: tutorTimeReservations.tutorProfileId,
         startAt: tutorTimeReservations.startAt,
         endAt: tutorTimeReservations.endAt,
+        effectiveEndAt: tutorTimeReservations.effectiveEndAt,
       })
       .from(tutorTimeReservations)
       .where(
         and(
           inArray(tutorTimeReservations.tutorProfileId, ids),
-          eq(tutorTimeReservations.statusCode, 'active'),
-          lte(tutorTimeReservations.startAt, query.to),
-          gte(tutorTimeReservations.endAt, query.from),
+          blockingReservation(db, now),
+          lt(
+            tutorTimeReservations.startAt,
+            new Date(
+              query.to.getTime() +
+                Math.max(DEFAULT_MINIMUM_GAP_MINUTES, ...gapByTutor.values()) * 60_000,
+            ),
+          ),
+          gt(tutorTimeReservations.effectiveEndAt, query.from),
         ),
       );
 
@@ -606,9 +696,13 @@ export async function bookableSlotsForTutors(
           lessonFormatCode: asFormatScope(row.lessonFormatCode),
         }));
 
-      const reservations: Interval[] = reservationRows
+      const reservations = reservationRows
         .filter((row) => row.tutorProfileId === tutorProfileId)
-        .map((row) => ({ startAt: row.startAt, endAt: row.endAt }));
+        .map((row) => ({
+          startAt: row.startAt,
+          endAt: row.endAt,
+          effectiveEndAt: row.effectiveEndAt,
+        }));
 
       const slots = bookableSlots({
         rules,
