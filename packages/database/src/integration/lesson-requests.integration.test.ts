@@ -2121,97 +2121,149 @@ describe.skipIf(!available)('tutor-facing projection privacy (integration)', () 
       }
     };
 
-    it.each(['requires_payment', 'processing', 'succeeded'])(
-      'reconciles a conflicting selected hold safely with payment %s',
-      async (paymentStatus) => {
-        const scenario = await twoAcceptances(`scoped-pay-${randomUUID().slice(0, 8)}`);
-        const facts = await winnerFacts(scenario.winner);
-        const tutor = scenario.fixture.tutors[0]!;
-        const selectedAt = minutesBefore(facts.expiresAt, 120);
-        await selectAcceptedTutorRequest({
-          reference: scenario.ilrReference,
-          studentProfileIds: scenario.studentProfileIds,
-          tutorRequestReference: scenario.winner,
-          actorUserId: scenario.fixture.requesterUserId,
-          correlationId: `cor_${randomUUID()}`,
-          now: selectedAt,
+    it.each([
+      'requires_payment',
+      'processing',
+      'succeeded',
+      'failed',
+      'cancelled',
+      'expired',
+      null,
+    ])('reconciles a conflicting selected hold safely with payment %s', async (paymentStatus) => {
+      const scenario = await twoAcceptances(`scoped-pay-${randomUUID().slice(0, 8)}`);
+      const facts = await winnerFacts(scenario.winner);
+      const tutor = scenario.fixture.tutors[0]!;
+      const selectedAt = minutesBefore(facts.expiresAt, 120);
+      await selectAcceptedTutorRequest({
+        reference: scenario.ilrReference,
+        studentProfileIds: scenario.studentProfileIds,
+        tutorRequestReference: scenario.winner,
+        actorUserId: scenario.fixture.requesterUserId,
+        correlationId: `cor_${randomUUID()}`,
+        now: selectedAt,
+      });
+      if (paymentStatus !== null) await writePaymentFor(scenario.winner, paymentStatus);
+      const now = new Date(selectedAt.getTime() + 61 * 60_000);
+      const scope = {
+        startAt: facts.startAt,
+        effectiveEndAt: new Date(facts.startAt.getTime() + 60 * 60_000),
+      };
+      const { sql, db } = createDatabaseClient();
+      try {
+        // Calendar reads agree before reconciliation and preserve the stored row.
+        const visible = await listTutorReservations(
+          tutor.tutorProfileId,
+          scope.startAt,
+          scope.effectiveEndAt,
+          now,
+        );
+        const offered = await bookableSlotsForTutors({
+          tutorProfileIds: [tutor.tutorProfileId],
+          from: scope.startAt,
+          to: scope.effectiveEndAt,
+          durationMinutes: 60,
+          // Request fixtures use a whole-minute grid rather than quarter hours.
+          stepMinutes: 1,
+          now,
         });
-        await writePaymentFor(scenario.winner, paymentStatus);
-        const now = new Date(selectedAt.getTime() + 61 * 60_000);
-        const scope = {
-          startAt: facts.startAt,
-          effectiveEndAt: new Date(facts.startAt.getTime() + 60 * 60_000),
-        };
-        const { sql, db } = createDatabaseClient();
-        try {
-          // Calendar reads agree before reconciliation and preserve the stored row.
-          const visible = await listTutorReservations(
-            tutor.tutorProfileId,
-            scope.startAt,
-            scope.effectiveEndAt,
-            now,
-          );
-          const offered = await bookableSlotsForTutors({
-            tutorProfileIds: [tutor.tutorProfileId],
-            from: scope.startAt,
-            to: scope.effectiveEndAt,
-            durationMinutes: 60,
-            // Request fixtures use a whole-minute grid rather than quarter hours.
-            stepMinutes: 1,
-            now,
-          });
-          const shouldBlock = paymentStatus !== 'requires_payment';
-          expect(visible.some((row) => row.startAt.getTime() === facts.startAt.getTime())).toBe(
-            shouldBlock,
-          );
-          expect(
-            offered
-              .get(tutor.tutorProfileId)
-              ?.some((slot) => slot.startAt.getTime() === facts.startAt.getTime()),
-          ).toBe(!shouldBlock);
-          const [beforeSweep] = await db
-            .select()
-            .from(tutorTimeReservations)
-            .where(eq(tutorTimeReservations.tutorRequestId, facts.id));
-          expect(beforeSweep!.statusCode).toBe('active');
+        const shouldBlock = paymentStatus === 'processing' || paymentStatus === 'succeeded';
+        expect(visible.some((row) => row.startAt.getTime() === facts.startAt.getTime())).toBe(
+          shouldBlock,
+        );
+        expect(
+          offered
+            .get(tutor.tutorProfileId)
+            ?.some((slot) => slot.startAt.getTime() === facts.startAt.getTime()),
+        ).toBe(!shouldBlock);
+        const [beforeSweep] = await db
+          .select()
+          .from(tutorTimeReservations)
+          .where(eq(tutorTimeReservations.tutorRequestId, facts.id));
+        expect(beforeSweep!.statusCode).toBe('active');
 
+        await expireOverdueRequests({
+          correlationId: `cor_${randomUUID()}`,
+          now,
+          reservationConflict: {
+            ...scope,
+            tutorProfileId: scenario.fixture.tutors[2]!.tutorProfileId,
+          },
+        });
+        const [untouched] = await db
+          .select()
+          .from(tutorRequests)
+          .where(eq(tutorRequests.id, facts.id));
+        expect(untouched!.statusCode).toBe('selected');
+
+        for (let attempt = 0; attempt < 2; attempt += 1) {
           await expireOverdueRequests({
             correlationId: `cor_${randomUUID()}`,
             now,
-            reservationConflict: {
-              ...scope,
-              tutorProfileId: scenario.fixture.tutors[2]!.tutorProfileId,
-            },
+            reservationConflict: { ...scope, tutorProfileId: tutor.tutorProfileId },
           });
-          const [untouched] = await db
-            .select()
-            .from(tutorRequests)
-            .where(eq(tutorRequests.id, facts.id));
-          expect(untouched!.statusCode).toBe('selected');
-
-          for (let attempt = 0; attempt < 2; attempt += 1) {
-            await expireOverdueRequests({
-              correlationId: `cor_${randomUUID()}`,
-              now,
-              reservationConflict: { ...scope, tutorProfileId: tutor.tutorProfileId },
-            });
-          }
-          const [winner] = await db
-            .select()
-            .from(tutorRequests)
-            .where(eq(tutorRequests.id, facts.id));
-          const [hold] = await db
-            .select()
-            .from(tutorTimeReservations)
-            .where(eq(tutorTimeReservations.tutorRequestId, facts.id));
-          const shouldRelease = paymentStatus === 'requires_payment';
-          expect(winner!.statusCode).toBe(shouldRelease ? 'closed' : 'selected');
-          expect(hold!.statusCode).toBe(shouldRelease ? 'released' : 'active');
-        } finally {
-          await sql.end();
         }
-      },
-    );
+        const [winner] = await db
+          .select()
+          .from(tutorRequests)
+          .where(eq(tutorRequests.id, facts.id));
+        const [hold] = await db
+          .select()
+          .from(tutorTimeReservations)
+          .where(eq(tutorTimeReservations.tutorRequestId, facts.id));
+        const shouldRelease = !shouldBlock;
+        expect(winner!.statusCode).toBe(shouldRelease ? 'closed' : 'selected');
+        expect(hold!.statusCode).toBe(shouldRelease ? 'released' : 'active');
+      } finally {
+        await sql.end();
+      }
+    });
+
+    it('keeps both calendar reads consistent at the payment deadline', async () => {
+      const scenario = await twoAcceptances(`pay-read-boundary-${randomUUID().slice(0, 8)}`);
+      const facts = await winnerFacts(scenario.winner);
+      const tutorProfileId = scenario.fixture.tutors[0]!.tutorProfileId;
+      const selectedAt = minutesBefore(facts.expiresAt, 120);
+      const selected = await selectAcceptedTutorRequest({
+        reference: scenario.ilrReference,
+        studentProfileIds: scenario.studentProfileIds,
+        tutorRequestReference: scenario.winner,
+        actorUserId: scenario.fixture.requesterUserId,
+        correlationId: `cor_${randomUUID()}`,
+        now: selectedAt,
+      });
+      expect(selected.paymentDeadlineAt.getTime() - selectedAt.getTime()).toBe(60 * 60_000);
+      const endAt = new Date(facts.startAt.getTime() + 60 * 60_000);
+      for (const offset of [-1, 0, 1]) {
+        const now = new Date(selected.paymentDeadlineAt.getTime() + offset);
+        const visible = await listTutorReservations(tutorProfileId, facts.startAt, endAt, now);
+        const offered = await bookableSlotsForTutors({
+          tutorProfileIds: [tutorProfileId],
+          from: facts.startAt,
+          to: endAt,
+          durationMinutes: 60,
+          stepMinutes: 1,
+          now,
+        });
+        expect(visible.some((row) => row.startAt.getTime() === facts.startAt.getTime())).toBe(
+          offset < 0,
+        );
+        expect(
+          offered
+            .get(tutorProfileId)
+            ?.some((slot) => slot.startAt.getTime() === facts.startAt.getTime()),
+        ).toBe(offset >= 0);
+      }
+      const { sql, db } = createDatabaseClient();
+      try {
+        const [hold] = await db
+          .select()
+          .from(tutorTimeReservations)
+          .where(eq(tutorTimeReservations.tutorRequestId, facts.id));
+        expect(hold!.statusCode).toBe('active');
+      } finally {
+        await sql.end();
+      }
+    });
 
     /** Select a winner, then sweep well past the deadline. */
     const selectThenSweep = async (
@@ -2409,10 +2461,35 @@ describe.skipIf(!available)('tutor-facing projection privacy (integration)', () 
           .update(intendedLessonRequests)
           .set({ statusCode: 'fulfilled' })
           .where(eq(intendedLessonRequests.reference, scenario.ilrReference));
-        await db
-          .update(tutorTimeReservations)
-          .set({ reservationTypeCode: 'booking_confirmed', expiresAt: null })
-          .where(eq(tutorTimeReservations.tutorRequestId, facts.id));
+        const tutorProfileId = scenario.fixture.tutors[0]!.tutorProfileId;
+        const endAt = new Date(facts.startAt.getTime() + 60 * 60_000);
+        const now = new Date(selectedAt.getTime() + 61 * 60_000);
+        // A fulfilled ILR protects even a hold not yet converted to a booking.
+        for (const confirmed of [false, true]) {
+          if (confirmed) {
+            await db
+              .update(tutorTimeReservations)
+              .set({ reservationTypeCode: 'booking_confirmed', expiresAt: null })
+              .where(eq(tutorTimeReservations.tutorRequestId, facts.id));
+          }
+          const visible = await listTutorReservations(tutorProfileId, facts.startAt, endAt, now);
+          const offered = await bookableSlotsForTutors({
+            tutorProfileIds: [tutorProfileId],
+            from: facts.startAt,
+            to: endAt,
+            durationMinutes: 60,
+            stepMinutes: 1,
+            now,
+          });
+          expect(visible.some((row) => row.startAt.getTime() === facts.startAt.getTime())).toBe(
+            true,
+          );
+          expect(
+            offered
+              .get(tutorProfileId)
+              ?.some((slot) => slot.startAt.getTime() === facts.startAt.getTime()),
+          ).toBe(false);
+        }
 
         // Long past the deadline, and past the acceptance hold too.
         await expireOverdueRequests({
@@ -2466,14 +2543,42 @@ describe.skipIf(!available)('tutor-facing projection privacy (integration)', () 
 
       const { sql, db } = createDatabaseClient();
       try {
+        const legacyExpiry = new Date(Date.now() - 60_000);
         await sql`update bookings.tutor_requests
                      set payment_deadline_at = null,
                          payment_window_minutes = null,
                          payment_window_rule_version = null,
                          near_lesson_cutoff_minutes = null,
                          near_lesson_cutoff_rule_version = null,
-                         acceptance_hold_expires_at = now() - interval '1 minute'
+                         acceptance_hold_expires_at = ${legacyExpiry.toISOString()}::timestamptz
                    where reference = ${scenario.winner}`;
+
+        const [legacy] = await db
+          .select({ expiresAt: tutorRequests.acceptanceHoldExpiresAt })
+          .from(tutorRequests)
+          .where(eq(tutorRequests.id, facts.id));
+        const tutorProfileId = scenario.fixture.tutors[0]!.tutorProfileId;
+        const endAt = new Date(facts.startAt.getTime() + 60 * 60_000);
+        for (const offset of [-1, 0, 1]) {
+          const now = new Date(legacy!.expiresAt!.getTime() + offset);
+          const visible = await listTutorReservations(tutorProfileId, facts.startAt, endAt, now);
+          const offered = await bookableSlotsForTutors({
+            tutorProfileIds: [tutorProfileId],
+            from: facts.startAt,
+            to: endAt,
+            durationMinutes: 60,
+            stepMinutes: 1,
+            now,
+          });
+          expect(visible.some((row) => row.startAt.getTime() === facts.startAt.getTime())).toBe(
+            offset < 0,
+          );
+          expect(
+            offered
+              .get(tutorProfileId)
+              ?.some((slot) => slot.startAt.getTime() === facts.startAt.getTime()),
+          ).toBe(offset >= 0);
+        }
 
         await expireOverdueRequests({ correlationId: `cor_${randomUUID()}` });
 
