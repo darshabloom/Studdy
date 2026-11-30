@@ -1512,7 +1512,7 @@ describe.skipIf(!available)('tutor-facing projection privacy (integration)', () 
   /** The claimed start of the winner's time, and its request row. */
   const winnerFacts = async (
     reference: string,
-  ): Promise<{ id: string; startAt: Date; ilrId: string }> => {
+  ): Promise<{ id: string; startAt: Date; ilrId: string; expiresAt: Date }> => {
     const { sql, db } = createDatabaseClient();
     try {
       const [row] = await db
@@ -1520,6 +1520,7 @@ describe.skipIf(!available)('tutor-facing projection privacy (integration)', () 
           id: tutorRequests.id,
           ilrId: tutorRequests.intendedLessonRequestId,
           startAt: tutorRequestTimeOptions.startsAt,
+          expiresAt: tutorRequests.acceptanceHoldExpiresAt,
         })
         .from(tutorRequests)
         .innerJoin(
@@ -1527,7 +1528,7 @@ describe.skipIf(!available)('tutor-facing projection privacy (integration)', () 
           eq(tutorRequests.acceptedTimeOptionId, tutorRequestTimeOptions.id),
         )
         .where(eq(tutorRequests.reference, reference));
-      return { id: row!.id, startAt: row!.startAt, ilrId: row!.ilrId };
+      return { id: row!.id, startAt: row!.startAt, ilrId: row!.ilrId, expiresAt: row!.expiresAt! };
     } finally {
       await sql.end();
     }
@@ -1536,7 +1537,58 @@ describe.skipIf(!available)('tutor-facing projection privacy (integration)', () 
   const minutesBefore = (at: Date, minutes: number): Date =>
     new Date(at.getTime() - minutes * 60_000);
 
+  // Explicit synthetic alternate-policy snapshot for isolating payment lead tests.
+  // Both records must agree; this never changes runtime rule settings.
+  const setSelectionExpiry = async (id: string, expiresAt: Date): Promise<void> => {
+    const { sql, db } = createDatabaseClient();
+    try {
+      await db.transaction(async (tx) => {
+        await tx
+          .update(tutorRequests)
+          .set({ acceptanceHoldExpiresAt: expiresAt })
+          .where(eq(tutorRequests.id, id));
+        await tx
+          .update(tutorTimeReservations)
+          .set({ expiresAt })
+          .where(eq(tutorTimeReservations.tutorRequestId, id));
+      });
+    } finally {
+      await sql.end();
+    }
+  };
+
   describe('family selection', () => {
+    it.each([-1, 0, 1])('enforces acceptance expiry at offset %i ms', async (offset) => {
+      const scenario = await twoAcceptances(`select-expiry-${randomUUID().slice(0, 8)}`);
+      const facts = await winnerFacts(scenario.winner);
+      const now = new Date(facts.expiresAt.getTime() + offset);
+      const selection = selectAcceptedTutorRequest({
+        reference: scenario.ilrReference,
+        studentProfileIds: scenario.studentProfileIds,
+        tutorRequestReference: scenario.winner,
+        actorUserId: scenario.fixture.requesterUserId,
+        correlationId: `cor_${randomUUID()}`,
+        now,
+      });
+      if (offset < 0) {
+        const outcome = await selection;
+        expect(outcome.paymentDeadlineAt.getTime()).toBe(now.getTime() + 60 * 60_000);
+      } else {
+        await expect(selection).rejects.toBeInstanceOf(SelectionNoLongerAvailableError);
+        const { sql, db } = createDatabaseClient();
+        try {
+          const [winner] = await db
+            .select()
+            .from(tutorRequests)
+            .where(eq(tutorRequests.id, facts.id));
+          expect(winner!.statusCode).toBe('accepted');
+          expect(winner!.paymentDeadlineAt).toBeNull();
+        } finally {
+          await sql.end();
+        }
+      }
+    });
+
     it('keeps the winner, closes the rest and releases only their holds', async () => {
       const scenario = await twoAcceptances(`select-${randomUUID().slice(0, 8)}`);
 
@@ -1748,7 +1800,7 @@ describe.skipIf(!available)('tutor-facing projection privacy (integration)', () 
       const scenario = await twoAcceptances(`pay-snap-${randomUUID().slice(0, 8)}`);
       const facts = await winnerFacts(scenario.winner);
       // Comfortably clear of the 90-minute boundary.
-      const selectedAt = minutesBefore(facts.startAt, 600);
+      const selectedAt = minutesBefore(facts.expiresAt, 120);
 
       const outcome = await selectAcceptedTutorRequest({
         reference: scenario.ilrReference,
@@ -1802,6 +1854,7 @@ describe.skipIf(!available)('tutor-facing projection privacy (integration)', () 
     it('allows a selection exactly on the 90-minute boundary', async () => {
       const scenario = await twoAcceptances(`pay-edge-ok-${randomUUID().slice(0, 8)}`);
       const facts = await winnerFacts(scenario.winner);
+      await setSelectionExpiry(facts.id, facts.startAt);
 
       const outcome = await selectAcceptedTutorRequest({
         reference: scenario.ilrReference,
@@ -1827,6 +1880,7 @@ describe.skipIf(!available)('tutor-facing projection privacy (integration)', () 
     it('refuses one minute inside the boundary and writes nothing at all', async () => {
       const scenario = await twoAcceptances(`pay-edge-no-${randomUUID().slice(0, 8)}`);
       const facts = await winnerFacts(scenario.winner);
+      await setSelectionExpiry(facts.id, facts.startAt);
 
       await expect(
         selectAcceptedTutorRequest({
@@ -1876,6 +1930,7 @@ describe.skipIf(!available)('tutor-facing projection privacy (integration)', () 
     it('carries the enforced lead time in the refusal, rather than a copy of it', async () => {
       const scenario = await twoAcceptances(`pay-msg-${randomUUID().slice(0, 8)}`);
       const facts = await winnerFacts(scenario.winner);
+      await setSelectionExpiry(facts.id, facts.startAt);
 
       const refusal = await selectAcceptedTutorRequest({
         reference: scenario.ilrReference,
@@ -1896,7 +1951,7 @@ describe.skipIf(!available)('tutor-facing projection privacy (integration)', () 
     it('lapses a selection whose payment window has run out', async () => {
       const scenario = await twoAcceptances(`pay-lapse-${randomUUID().slice(0, 8)}`);
       const facts = await winnerFacts(scenario.winner);
-      const selectedAt = minutesBefore(facts.startAt, 600);
+      const selectedAt = minutesBefore(facts.expiresAt, 120);
 
       await selectAcceptedTutorRequest({
         reference: scenario.ilrReference,
@@ -1954,7 +2009,7 @@ describe.skipIf(!available)('tutor-facing projection privacy (integration)', () 
     it('surfaces the winner’s claimed time in the family projection', async () => {
       const scenario = await twoAcceptances(`claimed-time-${randomUUID().slice(0, 8)}`);
       const facts = await winnerFacts(scenario.winner);
-      const selectedAt = minutesBefore(facts.startAt, 600);
+      const selectedAt = minutesBefore(facts.expiresAt, 120);
 
       await selectAcceptedTutorRequest({
         reference: scenario.ilrReference,
@@ -1978,7 +2033,7 @@ describe.skipIf(!available)('tutor-facing projection privacy (integration)', () 
     it('leaves a selection alone while its window is still open', async () => {
       const scenario = await twoAcceptances(`pay-open-${randomUUID().slice(0, 8)}`);
       const facts = await winnerFacts(scenario.winner);
-      const selectedAt = minutesBefore(facts.startAt, 600);
+      const selectedAt = minutesBefore(facts.expiresAt, 120);
 
       await selectAcceptedTutorRequest({
         reference: scenario.ilrReference,
@@ -2067,7 +2122,7 @@ describe.skipIf(!available)('tutor-facing projection privacy (integration)', () 
         const scenario = await twoAcceptances(`scoped-pay-${randomUUID().slice(0, 8)}`);
         const facts = await winnerFacts(scenario.winner);
         const tutor = scenario.fixture.tutors[0]!;
-        const selectedAt = minutesBefore(facts.startAt, 600);
+        const selectedAt = minutesBefore(facts.expiresAt, 120);
         await selectAcceptedTutorRequest({
           reference: scenario.ilrReference,
           studentProfileIds: scenario.studentProfileIds,
@@ -2129,7 +2184,7 @@ describe.skipIf(!available)('tutor-facing projection privacy (integration)', () 
     ): Promise<{ winner: string; status: string; holdStatus: string | undefined }> => {
       const scenario = await twoAcceptances(`${label}-${randomUUID().slice(0, 8)}`);
       const facts = await winnerFacts(scenario.winner);
-      const selectedAt = minutesBefore(facts.startAt, 600);
+      const selectedAt = minutesBefore(facts.expiresAt, 120);
 
       await selectAcceptedTutorRequest({
         reference: scenario.ilrReference,
@@ -2184,7 +2239,7 @@ describe.skipIf(!available)('tutor-facing projection privacy (integration)', () 
     it('defers expiry while a payment row is locked by another transaction', async () => {
       const scenario = await twoAcceptances(`pay-lock-${randomUUID().slice(0, 8)}`);
       const facts = await winnerFacts(scenario.winner);
-      const selectedAt = minutesBefore(facts.startAt, 600);
+      const selectedAt = minutesBefore(facts.expiresAt, 120);
       await selectAcceptedTutorRequest({
         reference: scenario.ilrReference,
         studentProfileIds: scenario.studentProfileIds,
@@ -2254,7 +2309,7 @@ describe.skipIf(!available)('tutor-facing projection privacy (integration)', () 
     it('stays idempotent across repeated sweeps with a protected payment', async () => {
       const scenario = await twoAcceptances(`pay-guard-idem-${randomUUID().slice(0, 8)}`);
       const facts = await winnerFacts(scenario.winner);
-      const selectedAt = minutesBefore(facts.startAt, 600);
+      const selectedAt = minutesBefore(facts.expiresAt, 120);
 
       await selectAcceptedTutorRequest({
         reference: scenario.ilrReference,
@@ -2301,7 +2356,7 @@ describe.skipIf(!available)('tutor-facing projection privacy (integration)', () 
     it('never expires a selection whose ILR is fulfilled, however old the deadline', async () => {
       const scenario = await twoAcceptances(`pay-fulfilled-${randomUUID().slice(0, 8)}`);
       const facts = await winnerFacts(scenario.winner);
-      const selectedAt = minutesBefore(facts.startAt, 600);
+      const selectedAt = minutesBefore(facts.expiresAt, 120);
 
       await selectAcceptedTutorRequest({
         reference: scenario.ilrReference,
@@ -2362,7 +2417,7 @@ describe.skipIf(!available)('tutor-facing projection privacy (integration)', () 
     it('falls back to the acceptance hold for a row selected before this slice', async () => {
       const scenario = await twoAcceptances(`pay-legacy-${randomUUID().slice(0, 8)}`);
       const facts = await winnerFacts(scenario.winner);
-      const selectedAt = minutesBefore(facts.startAt, 600);
+      const selectedAt = minutesBefore(facts.expiresAt, 120);
 
       await selectAcceptedTutorRequest({
         reference: scenario.ilrReference,
@@ -2406,7 +2461,7 @@ describe.skipIf(!available)('tutor-facing projection privacy (integration)', () 
     it('still admits exactly one winner when two selections race', async () => {
       const scenario = await twoAcceptances(`pay-race-${randomUUID().slice(0, 8)}`);
       const facts = await winnerFacts(scenario.winner);
-      const selectedAt = minutesBefore(facts.startAt, 600);
+      const selectedAt = minutesBefore(facts.expiresAt, 120);
 
       const attempt = () =>
         selectAcceptedTutorRequest({
@@ -2476,7 +2531,7 @@ describe.skipIf(!available)('tutor-facing projection privacy (integration)', () 
     it('does nothing the second time, having done it all the first', async () => {
       const scenario = await twoAcceptances(`sweep-repeat-${randomUUID().slice(0, 8)}`);
       const facts = await winnerFacts(scenario.winner);
-      const selectedAt = new Date(facts.startAt.getTime() - 600 * 60_000);
+      const selectedAt = minutesBefore(facts.expiresAt, 120);
 
       await selectAcceptedTutorRequest({
         reference: scenario.ilrReference,
@@ -2554,7 +2609,7 @@ describe.skipIf(!available)('tutor-facing projection privacy (integration)', () 
     it('survives two sweeps running at the same instant', async () => {
       const scenario = await twoAcceptances(`sweep-race-${randomUUID().slice(0, 8)}`);
       const facts = await winnerFacts(scenario.winner);
-      const selectedAt = new Date(facts.startAt.getTime() - 600 * 60_000);
+      const selectedAt = minutesBefore(facts.expiresAt, 120);
 
       await selectAcceptedTutorRequest({
         reference: scenario.ilrReference,
