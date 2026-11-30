@@ -465,10 +465,7 @@ function blockingReservation(db: DatabaseClient['db'], now: Date) {
       ne(tutorTimeReservations.reservationTypeCode, 'request_hold'),
       and(
         isNull(tutorTimeReservations.tutorRequestId),
-        or(
-          isNull(tutorTimeReservations.expiresAt),
-          gt(tutorTimeReservations.expiresAt, now),
-        ),
+        or(isNull(tutorTimeReservations.expiresAt), gt(tutorTimeReservations.expiresAt, now)),
       ),
       and(isNotNull(tutorTimeReservations.tutorRequestId), notExists(releasableLinked)),
     ),
