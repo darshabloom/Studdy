@@ -42,3 +42,9 @@ References: https://app.shortcut.com/studdy/story/60 ; https://app.shortcut.com/
 ## Tutor calendar mobile design decision (26 November 2026)
 
 Approved from owner preview feedback: fit Monday–Sunday simultaneously on a phone. Calendar lesson cards prioritise the student's preferred name, followed by the subject on a separate secondary line; truncate the subject before sacrificing the name. Name-first label refinement is deferred to Tutor workspace visual refinement, without blocking T01b.2 functional acceptance. Existing time geometry and role distinctions must be retained.
+
+## SC-149 booking deadline decision — 30 November 2026 (approved)
+
+Decision T02a.6.3-A: the owner approved Option A. Retain the current eight-hour acceptance hold maximum and two-hour pre-lesson cutoff; reject family selection at or after the snapshotted acceptance expiry, and require a live request hold. Preserve existing deadline snapshots and rule versions. Selection before expiry must independently satisfy the approved full 60-minute payment window and 30-minute near-lesson margin. Never shorten that window. The 90-minute payment lead remains inclusive as a separate payment rule; it does not extend an acceptance. This supersedes the older unapproved clamped payment-window proposal and the proposed prospective 90-minute acceptance cutoff (Option B). No runtime rule-setting mutation is authorised. Other historical booking and instant-booking conflicts remain open.
+
+Affected implementation: selection transaction in packages/database/src/repositories/lesson-requests.ts and synthetic integration tests; family and tutor read consistency follows in T02a.6.3b. Preserve payment-in-flight protections, reservation history and exclusion constraints.
