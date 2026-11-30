@@ -2156,6 +2156,8 @@ describe.skipIf(!available)('tutor-facing projection privacy (integration)', () 
             from: scope.startAt,
             to: scope.effectiveEndAt,
             durationMinutes: 60,
+            // Request fixtures use a whole-minute grid rather than quarter hours.
+            stepMinutes: 1,
             now,
           });
           const shouldBlock = paymentStatus !== 'requires_payment';
@@ -2163,9 +2165,9 @@ describe.skipIf(!available)('tutor-facing projection privacy (integration)', () 
             shouldBlock,
           );
           expect(
-            offered.get(tutor.tutorProfileId)?.some(
-              (slot) => slot.startAt.getTime() === facts.startAt.getTime(),
-            ),
+            offered
+              .get(tutor.tutorProfileId)
+              ?.some((slot) => slot.startAt.getTime() === facts.startAt.getTime()),
           ).toBe(!shouldBlock);
           const [beforeSweep] = await db
             .select()
