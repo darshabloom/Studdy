@@ -464,6 +464,42 @@ describe('bookableSlots — the layered calculation', () => {
     expect(slots.length).toBeGreaterThan(1);
   });
 
+  it('uses the Auckland local date at the UTC previous-day boundary', () => {
+    const slots = bookableSlots({
+      ...BASE,
+      rules: [
+        tuesdayRule({
+          localStartTime: '00:00',
+          localEndTime: '02:00',
+          effectiveFrom: '2026-08-11',
+          effectiveUntil: '2026-08-11',
+        }),
+      ],
+      exceptions: [],
+      reservations: [],
+      window: { startAt: iso('2026-08-10T12:00:00Z'), endAt: iso('2026-08-10T14:00:00Z') },
+      now: iso('2026-08-09T00:00:00Z'),
+      durationMinutes: 120,
+    });
+    expect(show(slots)).toEqual(['2026-08-10T12:00:00.000Z→2026-08-10T14:00:00.000Z']);
+  });
+
+  it('keeps the local lesson hour when daylight saving ends', () => {
+    const slots = bookableSlots({
+      ...BASE,
+      rules: [tuesdayRule()],
+      exceptions: [],
+      reservations: [],
+      window: { startAt: iso('2026-03-30T00:00:00Z'), endAt: iso('2026-04-08T00:00:00Z') },
+      now: iso('2026-03-29T00:00:00Z'),
+      durationMinutes: 120,
+    });
+    expect(show(slots)).toEqual([
+      '2026-03-31T03:00:00.000Z→2026-03-31T05:00:00.000Z',
+      '2026-04-07T04:00:00.000Z→2026-04-07T06:00:00.000Z',
+    ]);
+  });
+
   it('refuses a window longer than the projection limit', () => {
     expect(() =>
       bookableSlots({
