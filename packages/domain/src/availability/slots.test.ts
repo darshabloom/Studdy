@@ -282,6 +282,29 @@ describe('bookableSlots — the layered calculation', () => {
     });
   });
 
+  it.each([0, 30])('honours a stored gap of %i minutes independently of the current gap', (gap) => {
+    const slots = bookableSlots({
+      ...BASE,
+      rules: [tuesdayRule({ localStartTime: '14:00', localEndTime: '20:00' })],
+      exceptions: [],
+      reservations: [
+        {
+          startAt: iso('2026-08-11T04:00:00Z'),
+          endAt: iso('2026-08-11T05:00:00Z'),
+          effectiveEndAt: new Date(iso('2026-08-11T05:00:00Z').getTime() + gap * 60_000),
+        },
+      ],
+      minimumGapMinutes: 15,
+      window,
+      now,
+    });
+    const starts = slots.map((slot) => slot.startAt.toISOString());
+    expect(starts).toContain('2026-08-11T02:45:00.000Z');
+    expect(starts).not.toContain('2026-08-11T03:00:00.000Z');
+    expect(starts.includes('2026-08-11T05:00:00.000Z')).toBe(gap === 0);
+    expect(starts).toContain('2026-08-11T05:30:00.000Z');
+  });
+
   it('subtracts an active reservation, and offers what survives', () => {
     const slots = bookableSlots({
       ...BASE,
