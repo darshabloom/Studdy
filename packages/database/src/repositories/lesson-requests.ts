@@ -2062,6 +2062,7 @@ export async function selectAcceptedTutorRequest(
     return await db.transaction(async (tx) => {
       // 1. The winner, only from 'accepted', and only within this ILR. Zero
       //    rows means it was withdrawn, expired or never accepted — abort.
+      //    The snapshotted acceptance deadline is exclusive (SC-149).
       const [winner] = await tx
         .update(tutorRequests)
         .set({ statusCode: 'selected', updatedByUserId: input.actorUserId })
@@ -2070,6 +2071,7 @@ export async function selectAcceptedTutorRequest(
             eq(tutorRequests.reference, input.tutorRequestReference),
             eq(tutorRequests.intendedLessonRequestId, ilr.id),
             eq(tutorRequests.statusCode, 'accepted'),
+            gt(tutorRequests.acceptanceHoldExpiresAt, now),
           ),
         )
         .returning({
@@ -2088,10 +2090,8 @@ export async function selectAcceptedTutorRequest(
       /*
        * 1a. THE PAYMENT WINDOW, RE-EVALUATED AT SELECTION.
        *
-       * Minimum notice was checked when the request was SENT, and selection can
-       * happen hours later — a family who takes their time over a lesson that
-       * was two hours away can arrive here with ninety minutes left. So the
-       * near-lesson rule is applied against `now`, not inherited.
+       * Acceptance expiry and payment lead are independent safeguards. Even
+       * an eligible acceptance must allow the full configured payment window.
        *
        * Refusal throws, and the transaction rolls back whole: the winner's
        * `selected` update above is undone, no loser is closed, no hold is
@@ -2183,15 +2183,19 @@ export async function selectAcceptedTutorRequest(
        * Left `request_hold` and left `active`. It becomes `booking_confirmed`
        * with no expiry when a payment succeeds, which is a later slice.
        */
-      await tx
+      const [extendedHold] = await tx
         .update(tutorTimeReservations)
         .set({ expiresAt: window.deadlineAt, updatedAt: now })
         .where(
           and(
             eq(tutorTimeReservations.tutorRequestId, winner.id),
             eq(tutorTimeReservations.statusCode, 'active'),
+            eq(tutorTimeReservations.reservationTypeCode, 'request_hold'),
+            gt(tutorTimeReservations.expiresAt, now),
           ),
-        );
+        )
+        .returning({ id: tutorTimeReservations.id });
+      if (extendedHold === undefined) throw new SelectionNoLongerAvailableError();
 
       /*
        * Snapshot the deadline, both inputs that produced it, and ONE RULE
