@@ -1373,6 +1373,24 @@ describe.skipIf(!available)('tutor-facing projection privacy (integration)', () 
       expect(results.filter((entry) => entry.status === 'fulfilled')).toHaveLength(1);
       const rejected = results.find((entry) => entry.status === 'rejected');
       expect((rejected as PromiseRejectedResult).reason).toBeInstanceOf(TimeNoLongerAvailableError);
+
+      const tutorProfileId = fixture.tutors[0]!.tutorProfileId;
+      const endAt = new Date(start.getTime() + 60 * 60_000);
+      const now = new Date();
+      const visible = await listTutorReservations(tutorProfileId, start, endAt, now);
+      expect(visible.filter((row) => row.startAt.getTime() === start.getTime())).toHaveLength(1);
+      const offered = await bookableSlotsForTutors({
+        tutorProfileIds: [tutorProfileId],
+        from: start,
+        to: endAt,
+        durationMinutes: 60,
+        stepMinutes: 1,
+        now,
+      });
+      expect(offered.get(tutorProfileId)).toEqual([]);
+      const otherTutorId = fixture.tutors[1]!.tutorProfileId;
+      const otherVisible = await listTutorReservations(otherTutorId, start, endAt, now);
+      expect(otherVisible).toEqual([]);
     });
 
     it('refuses a reference belonging to another tutor, exactly as a missing one', async () => {
@@ -1766,6 +1784,27 @@ describe.skipIf(!available)('tutor-facing projection privacy (integration)', () 
       expect(((notOurs as PromiseRejectedResult).reason as Error).message).toBe(
         ((missing as PromiseRejectedResult).reason as Error).message,
       );
+
+      const facts = await winnerFacts(scenario.winner);
+      const { sql: client, db: database } = createDatabaseClient();
+      try {
+        const [request] = await database
+          .select()
+          .from(tutorRequests)
+          .where(eq(tutorRequests.id, facts.id));
+        expect(request!.statusCode).toBe('accepted');
+        expect(request!.paymentDeadlineAt).toBeNull();
+        const [hold] = await database
+          .select()
+          .from(tutorTimeReservations)
+          .where(eq(tutorTimeReservations.tutorRequestId, facts.id));
+        expect(hold!.statusCode).toBe('active');
+        expect(hold!.expiresAt?.getTime()).toBe(facts.expiresAt.getTime());
+      } finally {
+        await client.end();
+      }
+      const foreignRequests = await listRequestsForStudents(strangerProfileIds);
+      expect(foreignRequests.some((row) => row.reference === scenario.ilrReference)).toBe(false);
     });
 
     it('refuses a tutor request that never accepted', async () => {
