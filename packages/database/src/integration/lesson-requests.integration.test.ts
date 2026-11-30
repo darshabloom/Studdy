@@ -2121,7 +2121,7 @@ describe.skipIf(!available)('tutor-facing projection privacy (integration)', () 
       }
     };
 
-    it.each(['requires_payment', 'processing', 'succeeded'])(
+    it.each(['requires_payment', 'processing', 'succeeded', 'failed', 'cancelled', 'expired', null])(
       'reconciles a conflicting selected hold safely with payment %s',
       async (paymentStatus) => {
         const scenario = await twoAcceptances(`scoped-pay-${randomUUID().slice(0, 8)}`);
@@ -2136,7 +2136,7 @@ describe.skipIf(!available)('tutor-facing projection privacy (integration)', () 
           correlationId: `cor_${randomUUID()}`,
           now: selectedAt,
         });
-        await writePaymentFor(scenario.winner, paymentStatus);
+        if (paymentStatus !== null) await writePaymentFor(scenario.winner, paymentStatus);
         const now = new Date(selectedAt.getTime() + 61 * 60_000);
         const scope = {
           startAt: facts.startAt,
@@ -2160,7 +2160,7 @@ describe.skipIf(!available)('tutor-facing projection privacy (integration)', () 
             stepMinutes: 1,
             now,
           });
-          const shouldBlock = paymentStatus !== 'requires_payment';
+          const shouldBlock = paymentStatus === 'processing' || paymentStatus === 'succeeded';
           expect(visible.some((row) => row.startAt.getTime() === facts.startAt.getTime())).toBe(
             shouldBlock,
           );
@@ -2204,7 +2204,7 @@ describe.skipIf(!available)('tutor-facing projection privacy (integration)', () 
             .select()
             .from(tutorTimeReservations)
             .where(eq(tutorTimeReservations.tutorRequestId, facts.id));
-          const shouldRelease = paymentStatus === 'requires_payment';
+          const shouldRelease = !shouldBlock;
           expect(winner!.statusCode).toBe(shouldRelease ? 'closed' : 'selected');
           expect(hold!.statusCode).toBe(shouldRelease ? 'released' : 'active');
         } finally {
@@ -2212,6 +2212,53 @@ describe.skipIf(!available)('tutor-facing projection privacy (integration)', () 
         }
       },
     );
+
+    it('keeps both calendar reads consistent at the payment deadline', async () => {
+      const scenario = await twoAcceptances(`pay-read-boundary-${randomUUID().slice(0, 8)}`);
+      const facts = await winnerFacts(scenario.winner);
+      const tutorProfileId = scenario.fixture.tutors[0]!.tutorProfileId;
+      const selectedAt = minutesBefore(facts.expiresAt, 120);
+      const selected = await selectAcceptedTutorRequest({
+        reference: scenario.ilrReference,
+        studentProfileIds: scenario.studentProfileIds,
+        tutorRequestReference: scenario.winner,
+        actorUserId: scenario.fixture.requesterUserId,
+        correlationId: `cor_${randomUUID()}`,
+        now: selectedAt,
+      });
+      expect(selected.paymentDeadlineAt.getTime() - selectedAt.getTime()).toBe(60 * 60_000);
+      const endAt = new Date(facts.startAt.getTime() + 60 * 60_000);
+      for (const offset of [-1, 0, 1]) {
+        const now = new Date(selected.paymentDeadlineAt.getTime() + offset);
+        const visible = await listTutorReservations(tutorProfileId, facts.startAt, endAt, now);
+        const offered = await bookableSlotsForTutors({
+          tutorProfileIds: [tutorProfileId],
+          from: facts.startAt,
+          to: endAt,
+          durationMinutes: 60,
+          stepMinutes: 1,
+          now,
+        });
+        expect(visible.some((row) => row.startAt.getTime() === facts.startAt.getTime())).toBe(
+          offset < 0,
+        );
+        expect(
+          offered
+            .get(tutorProfileId)
+            ?.some((slot) => slot.startAt.getTime() === facts.startAt.getTime()),
+        ).toBe(offset >= 0);
+      }
+      const { sql, db } = createDatabaseClient();
+      try {
+        const [hold] = await db
+          .select()
+          .from(tutorTimeReservations)
+          .where(eq(tutorTimeReservations.tutorRequestId, facts.id));
+        expect(hold!.statusCode).toBe('active');
+      } finally {
+        await sql.end();
+      }
+    });
 
     /** Select a winner, then sweep well past the deadline. */
     const selectThenSweep = async (
@@ -2409,10 +2456,35 @@ describe.skipIf(!available)('tutor-facing projection privacy (integration)', () 
           .update(intendedLessonRequests)
           .set({ statusCode: 'fulfilled' })
           .where(eq(intendedLessonRequests.reference, scenario.ilrReference));
-        await db
-          .update(tutorTimeReservations)
-          .set({ reservationTypeCode: 'booking_confirmed', expiresAt: null })
-          .where(eq(tutorTimeReservations.tutorRequestId, facts.id));
+        const tutorProfileId = scenario.fixture.tutors[0]!.tutorProfileId;
+        const endAt = new Date(facts.startAt.getTime() + 60 * 60_000);
+        const now = new Date(selectedAt.getTime() + 61 * 60_000);
+        // A fulfilled ILR protects even a hold not yet converted to a booking.
+        for (const confirmed of [false, true]) {
+          if (confirmed) {
+            await db
+              .update(tutorTimeReservations)
+              .set({ reservationTypeCode: 'booking_confirmed', expiresAt: null })
+              .where(eq(tutorTimeReservations.tutorRequestId, facts.id));
+          }
+          const visible = await listTutorReservations(tutorProfileId, facts.startAt, endAt, now);
+          const offered = await bookableSlotsForTutors({
+            tutorProfileIds: [tutorProfileId],
+            from: facts.startAt,
+            to: endAt,
+            durationMinutes: 60,
+            stepMinutes: 1,
+            now,
+          });
+          expect(visible.some((row) => row.startAt.getTime() === facts.startAt.getTime())).toBe(
+            true,
+          );
+          expect(
+            offered
+              .get(tutorProfileId)
+              ?.some((slot) => slot.startAt.getTime() === facts.startAt.getTime()),
+          ).toBe(false);
+        }
 
         // Long past the deadline, and past the acceptance hold too.
         await expireOverdueRequests({
@@ -2474,6 +2546,33 @@ describe.skipIf(!available)('tutor-facing projection privacy (integration)', () 
                          near_lesson_cutoff_rule_version = null,
                          acceptance_hold_expires_at = now() - interval '1 minute'
                    where reference = ${scenario.winner}`;
+
+        const [legacy] = await db
+          .select({ expiresAt: tutorRequests.acceptanceHoldExpiresAt })
+          .from(tutorRequests)
+          .where(eq(tutorRequests.id, facts.id));
+        const tutorProfileId = scenario.fixture.tutors[0]!.tutorProfileId;
+        const endAt = new Date(facts.startAt.getTime() + 60 * 60_000);
+        for (const offset of [-1, 0, 1]) {
+          const now = new Date(legacy!.expiresAt!.getTime() + offset);
+          const visible = await listTutorReservations(tutorProfileId, facts.startAt, endAt, now);
+          const offered = await bookableSlotsForTutors({
+            tutorProfileIds: [tutorProfileId],
+            from: facts.startAt,
+            to: endAt,
+            durationMinutes: 60,
+            stepMinutes: 1,
+            now,
+          });
+          expect(visible.some((row) => row.startAt.getTime() === facts.startAt.getTime())).toBe(
+            offset < 0,
+          );
+          expect(
+            offered
+              .get(tutorProfileId)
+              ?.some((slot) => slot.startAt.getTime() === facts.startAt.getTime()),
+          ).toBe(offset >= 0);
+        }
 
         await expireOverdueRequests({ correlationId: `cor_${randomUUID()}` });
 
