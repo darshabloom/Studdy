@@ -206,9 +206,7 @@ describe.skipIf(!available)('availability repository', () => {
       const offered = await bookableSlotsForTutors({ ...query, now: clock });
       expect(visible.some((row) => row.id === hold!.id)).toBe(offset < 0);
       expect(
-        offered.get(tutorAId)?.some(
-          (slot) => slot.startAt.getTime() === target.startAt.getTime(),
-        ),
+        offered.get(tutorAId)?.some((slot) => slot.startAt.getTime() === target.startAt.getTime()),
       ).toBe(offset >= 0);
     }
     const [stored] = await db
