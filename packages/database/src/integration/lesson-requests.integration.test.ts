@@ -2550,7 +2550,7 @@ describe.skipIf(!available)('tutor-facing projection privacy (integration)', () 
                          payment_window_rule_version = null,
                          near_lesson_cutoff_minutes = null,
                          near_lesson_cutoff_rule_version = null,
-                         acceptance_hold_expires_at = ${legacyExpiry}
+                         acceptance_hold_expires_at = ${legacyExpiry.toISOString()}::timestamptz
                    where reference = ${scenario.winner}`;
 
         const [legacy] = await db
