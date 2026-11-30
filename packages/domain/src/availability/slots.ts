@@ -91,7 +91,7 @@ export interface BookableSlotsInput {
   readonly rules: readonly RecurringRule[];
   readonly exceptions: readonly AvailabilityException[];
   /** Active reservations: confirmed bookings AND request holds alike. */
-  readonly reservations: readonly Interval[];
+  readonly reservations: readonly (Interval & { readonly effectiveEndAt?: Date })[];
   /**
    * The least time that must separate one lesson from the next, in minutes.
    *
@@ -402,24 +402,16 @@ export function bookableSlots(input: BookableSlotsInput): Interval[] {
     .map((exception) => ({ startAt: exception.startAt, endAt: exception.endAt }));
 
   /**
-   * - confirmed bookings and active holds (one table, both kinds), each widened
-   *   by the tutor's minimum gap ON BOTH SIDES.
-   *
-   * Both sides, because this asks "may a NEW lesson sit here" with only the
-   * existing lesson in hand: a candidate must neither begin too soon after it
-   * nor end too soon before it, and there is no second row's padding to lean
-   * on. The database constraint pads one side instead, because there both rows
-   * carry their own padding and padding both would demand two gaps. The two
-   * express the same minimum separation from opposite ends.
-   *
-   * REMOVALS ARE NOT WIDENED. A blocked period is the tutor's own time off,
-   * not a lesson they need to reset after — widening it would quietly take
-   * half an hour of bookable time either side of every holiday.
+   * A prospective lesson carries the current gap after itself, while an
+   * existing reservation carries its own snapshotted effective end. Match
+   * the half-open exclusion ranges. Legacy pure callers without a snapshot
+   * retain the symmetric current-gap calculation.
+   * Private blocks are never widened.
    */
   const gapMs = Math.max(0, minimumGapMinutes) * MS_PER_MINUTE;
   const spacedReservations = reservations.map((reservation) => ({
     startAt: new Date(reservation.startAt.getTime() - gapMs),
-    endAt: new Date(reservation.endAt.getTime() + gapMs),
+    endAt: reservation.effectiveEndAt ?? new Date(reservation.endAt.getTime() + gapMs),
   }));
   const cuts = [...removals, ...spacedReservations];
 
