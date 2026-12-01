@@ -7,7 +7,7 @@ import {
 } from '@studdy/database';
 import { RestrictedState, WeekCalendar, type CalendarBlock } from '@studdy/design-system';
 import { zonedTimeToUtc } from '@studdy/domain/availability';
-import { resolveIdentity } from '@/lib/identity/resolve';
+import { resolveRenderIdentity } from '@/lib/identity/resolve';
 import { PLATFORM_TIME_ZONE } from '@/lib/time';
 import { bookableSlotBlocks, teachingWindow } from '@/lib/availability/calendar-projection';
 import { minutesWithinDay, mondayOf, shiftDate, weekDays } from '@/lib/availability/calendar-time';
@@ -20,7 +20,7 @@ export default async function TutorCalendarPage({
   searchParams: Promise<{ week?: string }>;
 }) {
   const startedAt = performance.now();
-  const identity = await resolveIdentity();
+  const identity = await resolveRenderIdentity();
   const identityMs = Math.round(performance.now() - startedAt);
   if (process.env.VERCEL_ENV === 'preview') {
     console.info('studdy.calendar.performance', {
