@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { Alert, RestrictedState, SidebarItem, WorkspaceShell } from '@studdy/design-system';
 import { ROLE_DISPLAY_NAMES, type WorkspaceCode } from '@studdy/permissions';
 import type { ReactNode } from 'react';
-import { resolveIdentity } from '@/lib/identity/resolve';
+import { resolveRenderIdentity } from '@/lib/identity/resolve';
 import { TopNavBar } from '@/components/layout/top-nav-bar';
 import { TopNavFrame } from '@/components/layout/top-nav-frame';
 import { WORKSPACE_LABELS, WorkspaceTopBar } from '@/components/layout/workspace-top-bar';
@@ -41,7 +41,7 @@ export async function WorkspaceChrome({
   requireMfa = false,
   children,
 }: WorkspaceChromeProps) {
-  const identity = await resolveIdentity();
+  const identity = await resolveRenderIdentity();
   if (identity === null) {
     redirect(`/sign-in?next=${encodeURIComponent(homeHref)}`);
   }
