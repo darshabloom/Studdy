@@ -224,6 +224,32 @@ describe('WorkspaceChrome', () => {
     expect(rendersRestricted(blip)).toBe(true);
   });
 
+  it('uses the resolved avatar without another auth request for top navigation', async () => {
+    resolveIdentity.mockResolvedValue(
+      baseIdentity({
+        workspaces: ['parent'],
+        accountAvatarUrl: 'https://lh3.googleusercontent.com/example',
+      }),
+    );
+    const result = await WorkspaceChrome({
+      accepts: PARENT,
+      navItems: [],
+      topNav: [{ label: 'Home', href: '/parent', exact: true }],
+      homeHref: '/parent',
+      children: null,
+    });
+
+    expect(createSupabaseServerClient).not.toHaveBeenCalled();
+    expect(isValidElement(result)).toBe(true);
+    if (!isValidElement(result)) throw new Error('Expected a workspace frame');
+    const bar = (result.props as { bar: ReactNode }).bar;
+    expect(isValidElement(bar)).toBe(true);
+    if (!isValidElement(bar)) throw new Error('Expected a navigation bar');
+    expect((bar.props as { accountAvatarUrl: string }).accountAvatarUrl).toBe(
+      'https://lh3.googleusercontent.com/example',
+    );
+  });
+
   it('sends a signed-in user without a matching role to MFA before ever showing the access decision (deliberate: MFA is fully independent of hasAccess)', async () => {
     resolveIdentity.mockResolvedValue(baseIdentity({ databaseAvailable: true, workspaces: [] }));
     createSupabaseServerClient.mockResolvedValue(supabaseWithAal('aal1', 'aal1'));
