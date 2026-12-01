@@ -9,6 +9,7 @@ import { createSupabaseServerClient } from '../supabase/server';
 export interface ResolvedIdentity {
   readonly authUserId: string;
   readonly email: string | null;
+  readonly accountAvatarUrl?: string | null;
   readonly studdyUserId: string | null;
   readonly displayName: string | null;
   readonly roleAssignments: readonly ActiveRoleAssignment[];
@@ -19,6 +20,24 @@ export interface ResolvedIdentity {
   readonly needsSetup: boolean;
   /** True when the database was reachable — otherwise workspace data is unknown. */
   readonly databaseAvailable: boolean;
+}
+
+/** Presentation only: user metadata never participates in authorisation. */
+export function trustedAccountAvatar(candidate: unknown): string | null {
+  if (typeof candidate !== 'string') return null;
+  try {
+    const url = new URL(candidate);
+    if (
+      url.protocol === 'https:' &&
+      (url.hostname === 'googleusercontent.com' ||
+        url.hostname.endsWith('.googleusercontent.com'))
+    ) {
+      return url.toString();
+    }
+  } catch {
+    // Invalid URL: the account menu uses initials.
+  }
+  return null;
 }
 
 /**
@@ -35,9 +54,13 @@ export async function resolveIdentity(): Promise<ResolvedIdentity | null> {
   } = await supabase.auth.getUser();
   if (user === null) return null;
 
+  const accountAvatarUrl = trustedAccountAvatar(
+    user.user_metadata?.avatar_url ?? user.user_metadata?.picture,
+  );
   const unavailable: ResolvedIdentity = {
     authUserId: user.id,
     email: user.email ?? null,
+    accountAvatarUrl,
     studdyUserId: null,
     displayName: null,
     roleAssignments: [],
@@ -79,6 +102,7 @@ export async function resolveIdentity(): Promise<ResolvedIdentity | null> {
     return {
       authUserId: user.id,
       email: user.email ?? null,
+      accountAvatarUrl,
       studdyUserId: record.studdyUserId,
       displayName: record.displayName,
       roleAssignments: active,
