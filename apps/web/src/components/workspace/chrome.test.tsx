@@ -116,7 +116,9 @@ describe('WorkspaceChrome', () => {
   });
 
   it('denies access — never renders children — when the database is unavailable (regression)', async () => {
-    resolveRenderIdentity.mockResolvedValue(baseIdentity({ databaseAvailable: false, workspaces: [] }));
+    resolveRenderIdentity.mockResolvedValue(
+      baseIdentity({ databaseAvailable: false, workspaces: [] }),
+    );
     const secret = <div>SECRET</div>;
 
     const result = await WorkspaceChrome({
@@ -139,7 +141,9 @@ describe('WorkspaceChrome', () => {
   });
 
   it('requires MFA even when the database is unavailable (regression: MFA no longer gated on hasAccess)', async () => {
-    resolveRenderIdentity.mockResolvedValue(baseIdentity({ databaseAvailable: false, workspaces: [] }));
+    resolveRenderIdentity.mockResolvedValue(
+      baseIdentity({ databaseAvailable: false, workspaces: [] }),
+    );
     createSupabaseServerClient.mockResolvedValue(supabaseWithAal('aal1', 'aal2'));
 
     await expect(
@@ -154,7 +158,9 @@ describe('WorkspaceChrome', () => {
   });
 
   it('still denies access on MFA success if the database remains unavailable', async () => {
-    resolveRenderIdentity.mockResolvedValue(baseIdentity({ databaseAvailable: false, workspaces: [] }));
+    resolveRenderIdentity.mockResolvedValue(
+      baseIdentity({ databaseAvailable: false, workspaces: [] }),
+    );
     createSupabaseServerClient.mockResolvedValue(supabaseWithAal('aal2'));
     const secret = <div>SECRET</div>;
 
@@ -212,7 +218,9 @@ describe('WorkspaceChrome', () => {
     expect(rendersChildren(wrongRole, secret)).toBe(false);
     expect(rendersRestricted(wrongRole)).toBe(true);
 
-    resolveRenderIdentity.mockResolvedValue(baseIdentity({ databaseAvailable: false, workspaces: [] }));
+    resolveRenderIdentity.mockResolvedValue(
+      baseIdentity({ databaseAvailable: false, workspaces: [] }),
+    );
     const blip = await WorkspaceChrome({
       accepts: PARENT,
       navItems: [],
