@@ -17,6 +17,9 @@ const fraunces = Fraunces({
   variable: '--font-fraunces',
 });
 
+// Keep server execution close to the Studdy database in Sydney.
+export const preferredRegion = 'syd1';
+
 export const metadata: Metadata = {
   title: {
     default: 'Studdy — The platform for better tutoring',

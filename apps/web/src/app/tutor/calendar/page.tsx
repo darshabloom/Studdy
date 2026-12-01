@@ -19,7 +19,16 @@ export default async function TutorCalendarPage({
 }: {
   searchParams: Promise<{ week?: string }>;
 }) {
+  const startedAt = performance.now();
   const identity = await resolveIdentity();
+  const identityMs = Math.round(performance.now() - startedAt);
+  if (process.env.VERCEL_ENV === 'preview') {
+    console.info('studdy.calendar.performance', {
+      region: process.env.VERCEL_REGION ?? 'unknown',
+      phase: 'identity',
+      durationMs: identityMs,
+    });
+  }
   if (
     identity === null ||
     identity.studdyUserId === null ||
@@ -28,6 +37,7 @@ export default async function TutorCalendarPage({
   ) {
     return <RestrictedState title="Sign in to see your tutor calendar" />;
   }
+  const profileStartedAt = performance.now();
   const profile = await tutorProfileForUser(identity.studdyUserId);
   if (profile === null) {
     return <RestrictedState title="Your tutor profile is not active yet" />;
@@ -50,6 +60,8 @@ export default async function TutorCalendarPage({
   const days = weekDays(week, zone);
   const from = days[0]!.startAt;
   const to = days[6]!.endAt;
+  const profileAndSetupMs = Math.round(performance.now() - profileStartedAt);
+  const queriesStartedAt = performance.now();
   const [lessons, reservations, slotsByTutor] = await Promise.all([
     listConfirmedBookingsForTutorWeek(profile.id, from, to),
     listTutorReservations(profile.id, from, to),
@@ -61,6 +73,15 @@ export default async function TutorCalendarPage({
       now,
     }),
   ]);
+  if (process.env.VERCEL_ENV === 'preview') {
+    console.info('studdy.calendar.performance', {
+      region: process.env.VERCEL_REGION ?? 'unknown',
+      phase: 'calendar-data',
+      profileAndSetupMs,
+      durationMs: Math.round(performance.now() - queriesStartedAt),
+      totalMs: Math.round(performance.now() - startedAt),
+    });
+  }
   const slots = slotsByTutor.get(profile.id) ?? [];
   const holds = reservations.filter(
     (row) =>
