@@ -29,8 +29,7 @@ export function trustedAccountAvatar(candidate: unknown): string | null {
     const url = new URL(candidate);
     if (
       url.protocol === 'https:' &&
-      (url.hostname === 'googleusercontent.com' ||
-        url.hostname.endsWith('.googleusercontent.com'))
+      (url.hostname === 'googleusercontent.com' || url.hostname.endsWith('.googleusercontent.com'))
     ) {
       return url.toString();
     }
