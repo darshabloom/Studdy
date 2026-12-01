@@ -259,7 +259,9 @@ describe('WorkspaceChrome', () => {
   });
 
   it('sends a signed-in user without a matching role to MFA before ever showing the access decision (deliberate: MFA is fully independent of hasAccess)', async () => {
-    resolveRenderIdentity.mockResolvedValue(baseIdentity({ databaseAvailable: true, workspaces: [] }));
+    resolveRenderIdentity.mockResolvedValue(
+      baseIdentity({ databaseAvailable: true, workspaces: [] }),
+    );
     createSupabaseServerClient.mockResolvedValue(supabaseWithAal('aal1', 'aal1'));
 
     await expect(
