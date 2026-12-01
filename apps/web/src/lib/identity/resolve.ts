@@ -1,4 +1,5 @@
 import 'server-only';
+import { cache } from 'react';
 import { ensureIdentityForAuthUser } from '@studdy/database';
 import type { ActiveRoleAssignment } from '@studdy/domain';
 import { availableWorkspaces } from '@studdy/domain/identity';
@@ -115,3 +116,10 @@ export async function resolveIdentity(): Promise<ResolvedIdentity | null> {
     return unavailable;
   }
 }
+
+/**
+ * Share identity resolution only inside a React Server Component render.
+ * React invalidates this memoisation between server requests. Actions and
+ * other imperative callers continue using resolveIdentity for a fresh read.
+ */
+export const resolveRenderIdentity = cache(resolveIdentity);
