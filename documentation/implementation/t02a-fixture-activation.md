@@ -16,14 +16,14 @@ prefixed T02A-FIXTURE. Record exact created references privately for archival.
 Do not copy or reschedule historical bookings, alter runtime rules, forge
 provider events, create payment intents or run an expiry sweep.
 
-| Scenario | Preparation | Expected observation |
-| --- | --- | --- |
-| Confirmed lesson | New fictional booking through supported sandbox lifecycle | Tutor calendar and home show same lesson |
-| Live hold | Family request and tutor acceptance through domain service | Hold visible; slot excluded from family availability |
-| Expired hold | Separate fictional request with naturally elapsed acceptance deadline | Slot becomes eligible; original reservation history retained |
-| Exception | Bounded fictional availability block on distinct slot | Slot no longer offered |
-| Second tutor | Separate verified fictional role and service | No first-tutor records visible |
-| Payment states | Local integration suite until sandbox verified | Processing/succeeded protected, terminal states reconcile |
+| Scenario         | Preparation                                                           | Expected observation                                         |
+| ---------------- | --------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Confirmed lesson | New fictional booking through supported sandbox lifecycle             | Tutor calendar and home show same lesson                     |
+| Live hold        | Family request and tutor acceptance through domain service            | Hold visible; slot excluded from family availability         |
+| Expired hold     | Separate fictional request with naturally elapsed acceptance deadline | Slot becomes eligible; original reservation history retained |
+| Exception        | Bounded fictional availability block on distinct slot                 | Slot no longer offered                                       |
+| Second tutor     | Separate verified fictional role and service                          | No first-tutor records visible                               |
+| Payment states   | Local integration suite until sandbox verified                        | Processing/succeeded protected, terminal states reconcile    |
 
 ## Activation prerequisites
 
