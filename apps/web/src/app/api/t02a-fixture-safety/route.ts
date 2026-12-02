@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createDatabaseClient } from '@studdy/database';
 import { resolveIdentity } from '@/lib/identity/resolve';
+import { resolveDrainConfiguration } from '@/lib/jobs/drain-outbox';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -62,7 +63,7 @@ export async function GET(request: Request) {
   const publishable = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY?.trim() ?? '';
   const stripeDisabled = stripe === '' && publishable === '';
   const stripeTestKeys = /^(sk|rk)_test_/.test(stripe) && publishable.startsWith('pk_test_');
-  const transactionalEmailDisabled = !process.env.RESEND_API_KEY?.trim();
+  const transactionalEmailDisabled = resolveDrainConfiguration().providerName === 'local';
   return NextResponse.json(
     {
       databaseTargetMatches,
