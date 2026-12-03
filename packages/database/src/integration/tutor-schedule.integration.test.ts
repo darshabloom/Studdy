@@ -136,12 +136,18 @@ describe.skipIf(!(await databaseAvailable()))('Tutor confirmed schedule (integra
 
       expect((await familyRequest())?.statusCode).toBe('awaiting_payment');
       expect((await familyPayment())?.statusCode).toBe('requires_payment');
-      expect((await familyBookings()).some((entry) => entry.requestReference === requestReference)).toBe(
-        false,
-      );
+      expect(
+        (await familyBookings()).some((entry) => entry.requestReference === requestReference),
+      ).toBe(false);
       expect(await week()).toEqual([]);
-      expect((await reservations()).find((entry) => entry.id === fixture.reservationId))
-        .toMatchObject({ reservationTypeCode: 'request_hold' });
+      const beforePayment = await listUpcomingConfirmedBookingsForTutor(
+        fixture.tutorProfileId,
+        from,
+      );
+      expect(beforePayment.some((entry) => entry.scheduledStartAt < to)).toBe(false);
+      expect(
+        (await reservations()).find((entry) => entry.id === fixture.reservationId),
+      ).toMatchObject({ reservationTypeCode: 'request_hold' });
 
       expect(await fixtures.deliverSuccess(fixture)).toBe('fulfilled');
       const booking = (await familyBookings()).find(
@@ -159,8 +165,9 @@ describe.skipIf(!(await databaseAvailable()))('Tutor confirmed schedule (integra
       const upcoming = await listUpcomingConfirmedBookingsForTutor(fixture.tutorProfileId, from);
       expect(upcoming.find((entry) => entry.reference === booking!.reference)).toEqual(calendarEntry);
       expect(await listConfirmedBookingsForTutorWeek(randomUUID(), from, to)).toEqual([]);
-      expect((await reservations()).find((entry) => entry.id === fixture.reservationId))
-        .toMatchObject({ reservationTypeCode: 'confirmed_booking' });
+      expect(
+        (await reservations()).find((entry) => entry.id === fixture.reservationId),
+      ).toMatchObject({ reservationTypeCode: 'booking_confirmed' });
 
       // A scoped sweep at a time beyond the payment deadline must not undo a
       // paid booking. This only runs against the isolated synthetic database.
@@ -176,9 +183,14 @@ describe.skipIf(!(await databaseAvailable()))('Tutor confirmed schedule (integra
         });
       }
       expect(await week()).toEqual([calendarEntry]);
+      expect(
+        (await familyBookings()).find((entry) => entry.requestReference === requestReference),
+      ).toEqual(booking);
+      expect((await familyPayment())?.statusCode).toBe('succeeded');
       expect((await familyRequest())?.statusCode).toBe('fulfilled');
-      expect((await reservations()).find((entry) => entry.id === fixture.reservationId))
-        .toMatchObject({ reservationTypeCode: 'confirmed_booking' });
+      expect(
+        (await reservations()).find((entry) => entry.id === fixture.reservationId),
+      ).toMatchObject({ reservationTypeCode: 'booking_confirmed' });
     } finally {
       await sql.end();
     }
