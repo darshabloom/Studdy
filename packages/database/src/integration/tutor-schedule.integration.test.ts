@@ -1,6 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createDatabaseClient } from '../client';
+import { listTutorReservations } from '../repositories/availability';
+import { listBookingsForStudents, listPaymentsForStudents } from '../repositories/family-overview';
+import { expireOverdueRequests } from '../repositories/lesson-requests';
+import { listRequestsForStudents } from '../repositories/request-projections';
 import {
   listConfirmedBookingsForTutorWeek,
   listUpcomingConfirmedBookingsForTutor,
@@ -94,6 +98,101 @@ describe.skipIf(!(await databaseAvailable()))('Tutor confirmed schedule (integra
         where intended_lesson_request_id = ${fixture.ilrId}::uuid`;
       const unpaid = await listUpcomingConfirmedBookingsForTutor(fixture.tutorProfileId, now);
       expect(unpaid.some((entry) => entry.reference === reference)).toBe(false);
+    } finally {
+      await sql.end();
+    }
+  });
+
+  it('moves the same selected request from a hold to a confirmed family and tutor schedule', async () => {
+    const fixture = await fixtures.awaitingPayment();
+    const now = new Date();
+    const { sql } = createDatabaseClient();
+    try {
+      const [owner] = await sql`
+        select sss.student_profile_id::text as student_id, ilr.reference
+        from bookings.intended_lesson_requests ilr
+        join students.student_subject_sections sss on sss.id = ilr.student_subject_section_id
+        where ilr.id = ${fixture.ilrId}::uuid`;
+      const studentId = owner!['student_id'] as string;
+      const requestReference = owner!['reference'] as string;
+      const [interval] = await sql`
+        select floor(extract(epoch from start_at) * 1000)::text as start_ms,
+               floor(extract(epoch from end_at) * 1000)::text as end_ms
+        from availability.tutor_time_reservations
+        where id = ${fixture.reservationId}::uuid`;
+      const from = new Date(Number(interval!['start_ms']) - 60_000);
+      const to = new Date(Number(interval!['end_ms']) + 60_000);
+      const reservations = () => listTutorReservations(fixture.tutorProfileId, from, to, now);
+      const week = () => listConfirmedBookingsForTutorWeek(fixture.tutorProfileId, from, to);
+      const familyBookings = () => listBookingsForStudents([studentId]);
+      const familyRequest = async () =>
+        (await listRequestsForStudents([studentId])).find(
+          (entry) => entry.reference === requestReference,
+        );
+      const familyPayment = async () =>
+        (await listPaymentsForStudents([studentId])).find(
+          (entry) => entry.reference === fixture.paymentReference,
+        );
+
+      expect((await familyRequest())?.statusCode).toBe('awaiting_payment');
+      expect((await familyPayment())?.statusCode).toBe('requires_payment');
+      expect(
+        (await familyBookings()).some((entry) => entry.requestReference === requestReference),
+      ).toBe(false);
+      expect(await week()).toEqual([]);
+      const beforePayment = await listUpcomingConfirmedBookingsForTutor(
+        fixture.tutorProfileId,
+        from,
+      );
+      expect(beforePayment.some((entry) => entry.scheduledStartAt < to)).toBe(false);
+      expect(
+        (await reservations()).find((entry) => entry.id === fixture.reservationId),
+      ).toMatchObject({ reservationTypeCode: 'request_hold' });
+
+      expect(await fixtures.deliverSuccess(fixture)).toBe('fulfilled');
+      const booking = (await familyBookings()).find(
+        (entry) => entry.requestReference === requestReference,
+      );
+      expect(booking?.statusCode).toBe('confirmed');
+      expect((await familyRequest())?.statusCode).toBe('fulfilled');
+      expect(await familyPayment()).toMatchObject({
+        statusCode: 'succeeded',
+        bookingReference: booking!.reference,
+      });
+      const calendarEntry = (await week()).find((entry) => entry.reference === booking!.reference);
+      expect(calendarEntry).toBeDefined();
+      // Restrict Home's four-item projection to a clock near this fixture.
+      const upcoming = await listUpcomingConfirmedBookingsForTutor(fixture.tutorProfileId, from);
+      expect(upcoming.find((entry) => entry.reference === booking!.reference)).toEqual(
+        calendarEntry,
+      );
+      expect(await listConfirmedBookingsForTutorWeek(randomUUID(), from, to)).toEqual([]);
+      expect(
+        (await reservations()).find((entry) => entry.id === fixture.reservationId),
+      ).toMatchObject({ reservationTypeCode: 'booking_confirmed' });
+
+      // A scoped sweep at a time beyond the payment deadline must not undo a
+      // paid booking. This only runs against the isolated synthetic database.
+      for (let pass = 0; pass < 2; pass += 1) {
+        await expireOverdueRequests({
+          correlationId: randomUUID(),
+          now: new Date(now.getTime() + 86_400_000),
+          reservationConflict: {
+            tutorProfileId: fixture.tutorProfileId,
+            startAt: from,
+            effectiveEndAt: to,
+          },
+        });
+      }
+      expect(await week()).toEqual([calendarEntry]);
+      expect(
+        (await familyBookings()).find((entry) => entry.requestReference === requestReference),
+      ).toEqual(booking);
+      expect((await familyPayment())?.statusCode).toBe('succeeded');
+      expect((await familyRequest())?.statusCode).toBe('fulfilled');
+      expect(
+        (await reservations()).find((entry) => entry.id === fixture.reservationId),
+      ).toMatchObject({ reservationTypeCode: 'booking_confirmed' });
     } finally {
       await sql.end();
     }
