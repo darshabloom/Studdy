@@ -163,7 +163,9 @@ describe.skipIf(!(await databaseAvailable()))('Tutor confirmed schedule (integra
       expect(calendarEntry).toBeDefined();
       // Restrict Home's four-item projection to a clock near this fixture.
       const upcoming = await listUpcomingConfirmedBookingsForTutor(fixture.tutorProfileId, from);
-      expect(upcoming.find((entry) => entry.reference === booking!.reference)).toEqual(calendarEntry);
+      expect(upcoming.find((entry) => entry.reference === booking!.reference)).toEqual(
+        calendarEntry,
+      );
       expect(await listConfirmedBookingsForTutorWeek(randomUUID(), from, to)).toEqual([]);
       expect(
         (await reservations()).find((entry) => entry.id === fixture.reservationId),
