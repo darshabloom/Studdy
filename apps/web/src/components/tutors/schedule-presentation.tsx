@@ -34,7 +34,10 @@ export function HomeCalendar({
             {weekLabel} · {timeZone}
           </p>
         </div>
-        <Link href={calendarHref} className="text-sm font-semibold text-brand-purple hover:underline">
+        <Link
+          href={calendarHref}
+          className="text-sm font-semibold text-brand-purple hover:underline"
+        >
           Open full calendar →
         </Link>
       </div>
@@ -62,7 +65,9 @@ export function HomeCalendar({
                   title={`${timeLabel.format(lesson.scheduledStartAt)} · Confirmed`}
                   aria-label={`${timeLabel.format(lesson.scheduledStartAt)} · Confirmed lesson`}
                 >
-                  <span className="block truncate">{timeLabel.format(lesson.scheduledStartAt)}</span>
+                  <span className="block truncate">
+                    {timeLabel.format(lesson.scheduledStartAt)}
+                  </span>
                   <span className="hidden sm:block">Confirmed</span>
                 </span>
               ))}
@@ -90,8 +95,8 @@ export function HomeCalendar({
         ))}
       </div>
       <p className="mt-2 text-xs text-text-secondary">
-        Gold shows confirmed lessons; blue shows available one-hour openings. Open the full
-        calendar for your schedule.
+        Gold shows confirmed lessons; blue shows available one-hour openings. Open the full calendar
+        for your schedule.
       </p>
       {!hasRules ? (
         <p className="mt-1 text-xs text-text-secondary">
