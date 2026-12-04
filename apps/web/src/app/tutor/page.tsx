@@ -103,7 +103,7 @@ export default async function TutorDashboardPage() {
   );
   const calendarDays = days.map((day) => ({
     ...day,
-    weekday: day.label.split(' ')[0],
+    weekday: day.label.split(' ')[0] ?? day.label,
     dayNumber: Number(day.date.slice(-2)),
     isToday: day.date === todayKey,
     lessons: weekLessons.filter(
