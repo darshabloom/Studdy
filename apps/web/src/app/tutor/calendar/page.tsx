@@ -5,12 +5,14 @@ import {
   listTutorReservations,
   tutorProfileForUser,
 } from '@studdy/database';
-import { RestrictedState, WeekCalendar, type CalendarBlock } from '@studdy/design-system';
+import { RestrictedState, WeekCalendar } from '@studdy/design-system';
 import { zonedTimeToUtc } from '@studdy/domain/availability';
 import { resolveRenderIdentity } from '@/lib/identity/resolve';
 import { PLATFORM_TIME_ZONE } from '@/lib/time';
-import { bookableSlotBlocks, teachingWindow } from '@/lib/availability/calendar-projection';
-import { minutesWithinDay, mondayOf, shiftDate, weekDays } from '@/lib/availability/calendar-time';
+import { teachingWindow } from '@/lib/availability/calendar-projection';
+import { mondayOf, shiftDate, weekDays } from '@/lib/availability/calendar-time';
+
+import { confirmedScheduleBlocks } from '@/lib/availability/confirmed-schedule-blocks';
 
 export const metadata = { title: 'Tutor calendar' };
 
@@ -87,35 +89,7 @@ export default async function TutorCalendarPage({
     (row) =>
       row.reservationTypeCode === 'request_hold' && (row.expiresAt === null || row.expiresAt > now),
   );
-  const blocks: CalendarBlock[] = [...bookableSlotBlocks(slots, days, zone)];
-  for (const [dayIndex, day] of days.entries()) {
-    for (const lesson of lessons) {
-      const span = minutesWithinDay(
-        { startAt: lesson.scheduledStartAt, endAt: lesson.scheduledEndAt },
-        day,
-        zone,
-      );
-      if (span === null) continue;
-      blocks.push({
-        id: `lesson:${lesson.reference}:${day.date}`,
-        dayIndex,
-        ...span,
-        role: 'lesson',
-        label: `${lesson.subjectDisplayName} with ${lesson.studentPreferredName}`,
-      });
-    }
-    for (const hold of holds) {
-      const span = minutesWithinDay(hold, day, zone);
-      if (span === null) continue;
-      blocks.push({
-        id: `hold:${hold.id}:${day.date}`,
-        dayIndex,
-        ...span,
-        role: 'hold',
-        label: 'Request hold',
-      });
-    }
-  }
+  const blocks = confirmedScheduleBlocks(lessons, holds, slots, days, zone);
   const label = `${days[0]!.label} – ${days[6]!.label}`;
   return (
     <div className="flex flex-col gap-4">
