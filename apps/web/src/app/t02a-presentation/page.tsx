@@ -82,7 +82,10 @@ export default async function SyntheticLessonPresentation({
   });
   return (
     <main className="mx-auto flex max-w-6xl flex-col gap-4 p-3 md:p-6">
-      <div role="status" className="rounded-lg border border-surface-border bg-parent-gold-pale p-3">
+      <div
+        role="status"
+        className="rounded-lg border border-surface-border bg-parent-gold-pale p-3"
+      >
         <p className="font-semibold">Synthetic presentation preview — no real booking</p>
         <p className="text-sm">
           Fixed demonstration week, 7–13 December 2026. No data is saved or submitted.
@@ -100,9 +103,7 @@ export default async function SyntheticLessonPresentation({
         <>
           <h1 className="font-display text-2xl font-semibold">Calendar</h1>
           <nav aria-label="Calendar week" className="flex flex-wrap items-center gap-4 text-sm">
-            <Link href={`${route}?view=calendar&week=${shiftDate(week, -7)}`}>
-              ← Previous week
-            </Link>
+            <Link href={`${route}?view=calendar&week=${shiftDate(week, -7)}`}>← Previous week</Link>
             <h2 className="font-semibold">{label}</h2>
             <Link href={`${route}?view=calendar&week=${shiftDate(week, 7)}`}>Next week →</Link>
             <Link href={`${route}?view=calendar`}>This week</Link>
