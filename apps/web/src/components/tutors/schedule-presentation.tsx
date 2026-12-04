@@ -26,84 +26,79 @@ export function HomeCalendar({
   calendarHref?: string;
 }) {
   return (
-  <section className="rounded-xl border border-surface-border bg-surface-card p-3 sm:p-4">
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <h2 className="font-display text-lg font-semibold">Your calendar</h2>
-        <p className="text-xs text-text-secondary">
-          {weekLabel} · {timeZone}
-        </p>
-      </div>
-      <Link
-        href={calendarHref}
-        className="text-sm font-semibold text-brand-purple hover:underline"
-      >
-        Open full calendar →
-      </Link>
-    </div>
-    <div
-      className="mt-2 grid grid-cols-7 overflow-hidden rounded-lg border border-surface-border"
-      aria-label="Monday to Sunday calendar showing confirmed lessons and bookable times"
-    >
-      {calendarDays.map((day) => (
-        <div key={day.date} className="min-w-0 border-r border-surface-border last:border-r-0">
-          <div
-            className={
-              day.isToday
-                ? 'bg-parent-gold-pale px-1 py-2 text-center'
-                : 'bg-surface-card-secondary px-1 py-2 text-center'
-            }
-          >
-            <p className="text-xs font-semibold">{day.weekday}</p>
-            <p className="font-display text-lg font-semibold tabular-nums">{day.dayNumber}</p>
-          </div>
-          <div className="flex min-h-24 flex-col gap-1 border-t border-surface-border p-1 sm:min-h-28 sm:p-2">
-            {day.lessons.map((lesson) => (
-              <span
-                key={lesson.reference}
-                className="block min-w-0 overflow-hidden rounded-md bg-parent-gold-pale px-0.5 py-1 text-center text-[10px] font-semibold leading-tight sm:px-1 sm:text-xs"
-                title={`${timeLabel.format(lesson.scheduledStartAt)} · Confirmed`}
-                aria-label={`${timeLabel.format(lesson.scheduledStartAt)} · Confirmed lesson`}
-              >
-                <span className="block truncate">
-                  {timeLabel.format(lesson.scheduledStartAt)}
-                </span>
-                <span className="hidden sm:block">Confirmed</span>
-              </span>
-            ))}
-            {day.slots.length === 0 && day.lessons.length === 0 ? (
-              <span className="py-2 text-center text-xs text-text-muted">—</span>
-            ) : (
-              <>
-                {day.slots.slice(0, 3).map((slot) => (
-                  <span
-                    key={slot.startAt.toISOString()}
-                    className="rounded-md bg-parent-sky px-1 py-1 text-center text-[10px] font-medium text-brand-purple-deep sm:text-xs"
-                  >
-                    {timeLabel.format(slot.startAt)}
-                  </span>
-                ))}
-                {day.slots.length > 3 ? (
-                  <span className="text-center text-[10px] text-text-secondary sm:text-xs">
-                    +{day.slots.length - 3} more
-                  </span>
-                ) : null}
-              </>
-            )}
-          </div>
+    <section className="rounded-xl border border-surface-border bg-surface-card p-3 sm:p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="font-display text-lg font-semibold">Your calendar</h2>
+          <p className="text-xs text-text-secondary">
+            {weekLabel} · {timeZone}
+          </p>
         </div>
-      ))}
-    </div>
-    <p className="mt-2 text-xs text-text-secondary">
-      Gold shows confirmed lessons; blue shows available one-hour openings. Open the full
-      calendar for your schedule.
-    </p>
-    {!hasRules ? (
-      <p className="mt-1 text-xs text-text-secondary">
-        Your available times will appear once regular hours are set.
+        <Link href={calendarHref} className="text-sm font-semibold text-brand-purple hover:underline">
+          Open full calendar →
+        </Link>
+      </div>
+      <div
+        className="mt-2 grid grid-cols-7 overflow-hidden rounded-lg border border-surface-border"
+        aria-label="Monday to Sunday calendar showing confirmed lessons and bookable times"
+      >
+        {calendarDays.map((day) => (
+          <div key={day.date} className="min-w-0 border-r border-surface-border last:border-r-0">
+            <div
+              className={
+                day.isToday
+                  ? 'bg-parent-gold-pale px-1 py-2 text-center'
+                  : 'bg-surface-card-secondary px-1 py-2 text-center'
+              }
+            >
+              <p className="text-xs font-semibold">{day.weekday}</p>
+              <p className="font-display text-lg font-semibold tabular-nums">{day.dayNumber}</p>
+            </div>
+            <div className="flex min-h-24 flex-col gap-1 border-t border-surface-border p-1 sm:min-h-28 sm:p-2">
+              {day.lessons.map((lesson) => (
+                <span
+                  key={lesson.reference}
+                  className="block min-w-0 overflow-hidden rounded-md bg-parent-gold-pale px-0.5 py-1 text-center text-[10px] font-semibold leading-tight sm:px-1 sm:text-xs"
+                  title={`${timeLabel.format(lesson.scheduledStartAt)} · Confirmed`}
+                  aria-label={`${timeLabel.format(lesson.scheduledStartAt)} · Confirmed lesson`}
+                >
+                  <span className="block truncate">{timeLabel.format(lesson.scheduledStartAt)}</span>
+                  <span className="hidden sm:block">Confirmed</span>
+                </span>
+              ))}
+              {day.slots.length === 0 && day.lessons.length === 0 ? (
+                <span className="py-2 text-center text-xs text-text-muted">—</span>
+              ) : (
+                <>
+                  {day.slots.slice(0, 3).map((slot) => (
+                    <span
+                      key={slot.startAt.toISOString()}
+                      className="rounded-md bg-parent-sky px-1 py-1 text-center text-[10px] font-medium text-brand-purple-deep sm:text-xs"
+                    >
+                      {timeLabel.format(slot.startAt)}
+                    </span>
+                  ))}
+                  {day.slots.length > 3 ? (
+                    <span className="text-center text-[10px] text-text-secondary sm:text-xs">
+                      +{day.slots.length - 3} more
+                    </span>
+                  ) : null}
+                </>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+      <p className="mt-2 text-xs text-text-secondary">
+        Gold shows confirmed lessons; blue shows available one-hour openings. Open the full
+        calendar for your schedule.
       </p>
-    ) : null}
-  </section>
+      {!hasRules ? (
+        <p className="mt-1 text-xs text-text-secondary">
+          Your available times will appear once regular hours are set.
+        </p>
+      ) : null}
+    </section>
   );
 }
 
