@@ -9,12 +9,16 @@ test('renders matching synthetic Home and Calendar at the configured viewport', 
 }, testInfo) => {
   await page.goto(route);
   await expect(page.getByRole('heading', { name: 'Tutor Home' })).toBeVisible();
-  await expect(page.getByRole('status').filter({ hasText: 'Synthetic presentation' })).toBeVisible();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Synthetic presentation' }),
+  ).toBeVisible();
   await expect(page.getByText(lesson, { exact: true })).toBeVisible();
   await expect(page.getByText(/Wed.*9 Dec.*3:00\s*pm/i)).toBeVisible();
   await expect(page.getByText('Online · Confirmed')).toBeVisible();
 
-  const mini = page.locator('[aria-label="Monday to Sunday calendar showing confirmed lessons and bookable times"]');
+  const mini = page.locator(
+    '[aria-label="Monday to Sunday calendar showing confirmed lessons and bookable times"]',
+  );
   const columns = mini.locator(':scope > div');
   await expect(columns).toHaveCount(7);
   await expect(columns.nth(2)).toContainText('Wed');
@@ -33,7 +37,10 @@ test('renders matching synthetic Home and Calendar at the configured viewport', 
   });
   expect(miniGeometry).toEqual({ distinctLefts: 7, distinctTops: 1, fits: true });
   await mkdir('test-results/screens', { recursive: true });
-  await page.screenshot({ path: `test-results/screens/presentation-home-${testInfo.project.name}.png`, fullPage: true });
+  await page.screenshot({
+    path: `test-results/screens/presentation-home-${testInfo.project.name}.png`,
+    fullPage: true,
+  });
 
   await page.getByRole('link', { name: /Open full calendar/ }).click();
   await expect(page).toHaveURL(/view=calendar/);
@@ -45,8 +52,12 @@ test('renders matching synthetic Home and Calendar at the configured viewport', 
   await expect(wed.locator('[data-calendar-block]')).toHaveCount(2);
   await expect(calendar.locator('[data-calendar-block]')).toHaveCount(2);
   const geometry = await calendar.evaluate((root) => {
-    const days = Array.from(root.querySelectorAll('[data-calendar-day]'), (el) => el.getBoundingClientRect());
-    const headings = Array.from(root.querySelectorAll('[data-calendar-heading]'), (el) => el.getBoundingClientRect());
+    const days = Array.from(root.querySelectorAll('[data-calendar-day]'), (el) =>
+      el.getBoundingClientRect(),
+    );
+    const headings = Array.from(root.querySelectorAll('[data-calendar-heading]'), (el) =>
+      el.getBoundingClientRect(),
+    );
     const day = root.querySelectorAll('[data-calendar-day]')[2]!;
     const bounds = day.getBoundingClientRect();
     const blocks = Array.from(day.querySelectorAll('[data-calendar-block]')).map((el) => {
@@ -77,10 +88,15 @@ test('renders matching synthetic Home and Calendar at the configured viewport', 
   expect(availableBlock.duration).toBeCloseTo(1 / 14, 2);
   expect(confirmedBlock.colour).not.toBe(availableBlock.colour);
   expect(confirmedBlock.fits && availableBlock.fits).toBe(true);
-  await page.screenshot({ path: `test-results/screens/presentation-calendar-${testInfo.project.name}.png`, fullPage: true });
+  await page.screenshot({
+    path: `test-results/screens/presentation-calendar-${testInfo.project.name}.png`,
+    fullPage: true,
+  });
 });
 
-test('navigates adjacent weeks, returns to fixture, and rejects invalid weeks', async ({ page }) => {
+test('navigates adjacent weeks, returns to fixture, and rejects invalid weeks', async ({
+  page,
+}) => {
   await page.goto(`${route}?view=calendar`);
   const calendar = page.getByRole('group', { name: /Tutor schedule/ });
   const blocks = calendar.locator('[data-calendar-block]');
