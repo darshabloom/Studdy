@@ -49,6 +49,7 @@ export default defineConfig({
   webServer: {
     command: `pnpm build && pnpm start --port ${PORT}`,
     port: PORT,
+    env: { STUDDY_PRESENTATION_E2E: '1' },
     reuseExistingServer: process.env.CI === undefined,
     timeout: 300_000,
   },
