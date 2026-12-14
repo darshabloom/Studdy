@@ -94,7 +94,7 @@ export async function listTutorStudents(
         select reference, scheduled_start_at, iana_time_zone
         from eligible
         where student_profile_id = st.student_profile_id
-          and status_code = 'confirmed' and scheduled_start_at > ${now}
+          and status_code = 'confirmed' and scheduled_start_at > ${now.toISOString()}::timestamptz
         order by scheduled_start_at, reference
         limit 1
       ) nxt on true

@@ -141,15 +141,15 @@ export function tutorStudentFixtures() {
           insert into bookings.request_time_options
             (id, intended_lesson_request_id, position, starts_at, ends_at, local_date,
              local_start_time, iana_time_zone, status_code)
-          values (${familyOptionId}, ${ilrId}, 1, ${start}, ${end}, ${localDate},
+          values (${familyOptionId}, ${ilrId}, 1, ${start.toISOString()}::timestamptz, ${end.toISOString()}::timestamptz, ${localDate},
                   ${localTime}, 'Pacific/Auckland', 'taken')
         `;
         await tx`
           insert into bookings.tutor_request_time_options
             (id, tutor_request_id, request_time_option_id, starts_at, ends_at,
              status_code, claimed_at)
-          values (${tutorOptionId}, ${tutorRequestId}, ${familyOptionId}, ${start},
-                  ${end}, 'claimed', now())
+          values (${tutorOptionId}, ${tutorRequestId}, ${familyOptionId}, ${start.toISOString()}::timestamptz,
+                  ${end.toISOString()}::timestamptz, 'claimed', now())
         `;
         await tx`
           update bookings.tutor_requests
@@ -161,8 +161,8 @@ export function tutorStudentFixtures() {
           insert into availability.tutor_time_reservations
             (id, tutor_profile_id, tutor_request_id, start_at, end_at, effective_end_at,
              status_code, reservation_type_code)
-          values (${reservationId}, ${ctx.tutorProfileId}, ${tutorRequestId}, ${start},
-                  ${end}, ${end}, 'active', 'booking_confirmed')
+          values (${reservationId}, ${ctx.tutorProfileId}, ${tutorRequestId}, ${start.toISOString()}::timestamptz,
+                  ${end.toISOString()}::timestamptz, ${end.toISOString()}::timestamptz, 'active', 'booking_confirmed')
         `;
         await tx`
           insert into bookings.bookings
@@ -175,8 +175,8 @@ export function tutorStudentFixtures() {
              tutor_entitlement_minor)
           values (${ilrId}, ${tutorRequestId}, ${reservationId}, ${ctx.studentProfileId},
                   ${ctx.sectionId}, ${ctx.tutorProfileId}, ${ctx.studentUserId},
-                  ${ctx.serviceVersionId}, ${ctx.subjectId}, 'confirmed', now(), ${start},
-                  ${end}, 60, 'Pacific/Auckland', ${localDate}, ${localTime}, 'online',
+                  ${ctx.serviceVersionId}, ${ctx.subjectId}, 'confirmed', now(), ${start.toISOString()}::timestamptz,
+                  ${end.toISOString()}::timestamptz, 60, 'Pacific/Auckland', ${localDate}, ${localTime}, 'online',
                   'NZD', 4000, 4000, 400, 3600)
         `;
       });

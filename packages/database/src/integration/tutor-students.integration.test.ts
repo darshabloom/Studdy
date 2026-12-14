@@ -190,9 +190,9 @@ describe('Tutor student access (isolated integration)', () => {
         await sql`
           update identity.user_role_assignments
           set workspace_enabled = ${assignment!['workspace_enabled'] as boolean},
-              effective_until = ${assignment!['effective_until'] as Date | null},
-              effective_from = ${assignment!['effective_from'] as Date},
-              archived_at = ${assignment!['archived_at'] as Date | null}
+              effective_until = ${(assignment!['effective_until'] as Date | null)?.toISOString() ?? null}::timestamptz,
+              effective_from = ${(assignment!['effective_from'] as Date).toISOString()}::timestamptz,
+              archived_at = ${(assignment!['archived_at'] as Date | null)?.toISOString() ?? null}::timestamptz
           where id = ${assignmentId}::uuid
         `;
       }
