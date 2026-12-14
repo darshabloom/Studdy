@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { headers } from 'next/headers';
 import { WeekCalendar } from '@studdy/design-system';
 import { zonedTimeToUtc } from '@studdy/domain/availability';
 import type { TutorScheduledBooking } from '@studdy/database';
@@ -22,10 +23,17 @@ export default async function SyntheticLessonPresentation({
 }) {
   // Only the disposable feature preview, protected by project-wide Vercel SSO.
   // No identity resolver, repository, server action, or payment provider is called.
-  if (
-    process.env.VERCEL_ENV !== 'preview' ||
-    process.env.VERCEL_GIT_COMMIT_REF !== 't02a/synthetic-lesson-presentation'
-  ) {
+  const hostedPreview =
+    process.env.VERCEL_ENV === 'preview' &&
+    process.env.VERCEL_GIT_COMMIT_REF === 't02a/synthetic-lesson-presentation';
+  const host = (await headers()).get('host');
+  const localBrowserTest =
+    process.env.VERCEL === undefined &&
+    process.env.VERCEL_ENV === undefined &&
+    process.env.STUDDY_ENVIRONMENT === 'local' &&
+    process.env.STUDDY_PRESENTATION_E2E === '1' &&
+    host === 'localhost:3100';
+  if (!hostedPreview && !localBrowserTest) {
     notFound();
   }
 
