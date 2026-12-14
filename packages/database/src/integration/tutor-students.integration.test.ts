@@ -159,8 +159,8 @@ describe('Tutor student access (isolated integration)', () => {
     try {
       expect(await listTutorStudentBookings(identity.actor, identity.reference)).not.toEqual([]);
       const [assignment] = await sql`
-        select a.id::text as id, a.workspace_enabled, a.effective_until, a.effective_from,
-               a.archived_at
+        select a.id::text as id, a.workspace_enabled, a.effective_until::text as effective_until,
+               a.effective_from::text as effective_from, a.archived_at::text as archived_at
         from identity.user_role_assignments a
         join permissions.role_definitions r on r.id = a.role_definition_id
         where a.user_id = ${identity.actor}::uuid and r.code = 'tutor' and a.status_code = 'active'
@@ -190,9 +190,9 @@ describe('Tutor student access (isolated integration)', () => {
         await sql`
           update identity.user_role_assignments
           set workspace_enabled = ${assignment!['workspace_enabled'] as boolean},
-              effective_until = ${(assignment!['effective_until'] as Date | null)?.toISOString() ?? null}::timestamptz,
-              effective_from = ${(assignment!['effective_from'] as Date).toISOString()}::timestamptz,
-              archived_at = ${(assignment!['archived_at'] as Date | null)?.toISOString() ?? null}::timestamptz
+              effective_until = ${assignment!['effective_until'] as string | null}::timestamptz,
+              effective_from = ${assignment!['effective_from'] as string}::timestamptz,
+              archived_at = ${assignment!['archived_at'] as string | null}::timestamptz
           where id = ${assignmentId}::uuid
         `;
       }
