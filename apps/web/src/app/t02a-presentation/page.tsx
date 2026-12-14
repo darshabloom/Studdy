@@ -21,11 +21,8 @@ export default async function SyntheticLessonPresentation({
 }: {
   searchParams: Promise<{ view?: string; week?: string }>;
 }) {
-  // Only the disposable feature preview, protected by project-wide Vercel SSO.
+  // Local Playwright fixture only. Hosted requests must fail closed.
   // No identity resolver, repository, server action, or payment provider is called.
-  const hostedPreview =
-    process.env.VERCEL_ENV === 'preview' &&
-    process.env.VERCEL_GIT_COMMIT_REF === 't02a/synthetic-lesson-presentation';
   const host = (await headers()).get('host');
   const localBrowserTest =
     process.env.VERCEL === undefined &&
@@ -33,7 +30,7 @@ export default async function SyntheticLessonPresentation({
     process.env.STUDDY_ENVIRONMENT === 'local' &&
     process.env.STUDDY_PRESENTATION_E2E === '1' &&
     host === 'localhost:3100';
-  if (!hostedPreview && !localBrowserTest) {
+  if (!localBrowserTest) {
     notFound();
   }
 
