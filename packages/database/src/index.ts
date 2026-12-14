@@ -276,3 +276,11 @@ export {
   listConfirmedBookingsForTutorWeek,
   type TutorScheduledBooking,
 } from './repositories/tutor-schedule';
+
+export {
+  listTutorStudents,
+  listTutorStudentBookings,
+  TUTOR_STUDENT_PAGE_SIZE,
+  type TutorStudentSummary,
+  type TutorStudentBooking,
+} from './repositories/tutor-students';
