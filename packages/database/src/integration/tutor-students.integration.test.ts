@@ -51,6 +51,10 @@ describe('Tutor student access (isolated integration)', () => {
     expect(student!.bookingCount).toBeGreaterThanOrEqual(2);
     expect(student!.subjects.length).toBeGreaterThan(0);
     expect(student!.nextTimeZone).toBe('Pacific/Auckland');
+    expect(student!.nextStartAt).toEqual(identity.starts);
+    expect(student!.nextBookingReference).toBe(identity.booking);
+    expect(await listTutorStudents(identity.actor, new Date(), 10000)).toEqual([]);
+    expect(await listTutorStudentBookings(identity.actor, identity.reference, 10000)).toEqual([]);
     expect(Object.keys(student!).sort()).toEqual([
       'bookingCount',
       'nextBookingReference',
@@ -82,6 +86,8 @@ describe('Tutor student access (isolated integration)', () => {
       for (const actor of actors) {
         const bookings = await listTutorStudentBookings(actor['id'] as string, identity.reference);
         expect(bookings.map((row) => row.reference)).not.toContain(identity.booking);
+        const students = await listTutorStudents(actor['id'] as string, new Date());
+        expect(students.map((row) => row.nextBookingReference)).not.toContain(identity.booking);
       }
     } finally {
       await sql.end();
@@ -93,7 +99,8 @@ describe('Tutor student access (isolated integration)', () => {
     const fixture = await fixtures.confirmed();
     const identity = await owner(fixture);
     const history = () => listTutorStudentBookings(identity.actor, identity.reference);
-    const includes = async () => (await history()).some((row) => row.reference === identity.booking);
+    const includes = async () =>
+      (await history()).some((row) => row.reference === identity.booking);
     const { sql } = createDatabaseClient();
     try {
       expect(await includes()).toBe(true);
@@ -152,7 +159,8 @@ describe('Tutor student access (isolated integration)', () => {
     try {
       expect(await listTutorStudentBookings(identity.actor, identity.reference)).not.toEqual([]);
       const [assignment] = await sql`
-        select a.id::text as id, a.workspace_enabled, a.effective_until
+        select a.id::text as id, a.workspace_enabled, a.effective_until, a.effective_from,
+               a.archived_at
         from identity.user_role_assignments a
         join permissions.role_definitions r on r.id = a.role_definition_id
         where a.user_id = ${identity.actor}::uuid and r.code = 'tutor' and a.status_code = 'active'
@@ -166,23 +174,45 @@ describe('Tutor student access (isolated integration)', () => {
           where id = ${assignmentId}::uuid
         `;
         await denied();
+        await sql`
+          update identity.user_role_assignments
+          set effective_until = null, effective_from = now() + interval '1 day'
+          where id = ${assignmentId}::uuid
+        `;
+        await denied();
+        await sql`
+          update identity.user_role_assignments
+          set effective_from = now() - interval '1 day', archived_at = now()
+          where id = ${assignmentId}::uuid
+        `;
+        await denied();
       } finally {
         await sql`
           update identity.user_role_assignments
           set workspace_enabled = ${assignment!['workspace_enabled'] as boolean},
-              effective_until = ${assignment!['effective_until'] as Date | null}
+              effective_until = ${assignment!['effective_until'] as Date | null},
+              effective_from = ${assignment!['effective_from'] as Date},
+              archived_at = ${assignment!['archived_at'] as Date | null}
           where id = ${assignmentId}::uuid
         `;
       }
       const [profile] = await sql`
-        select status_code from tutors.tutor_profiles where id = ${fixture.tutorProfileId}::uuid
+        select status_code, visibility_state_code from tutors.tutor_profiles where id = ${fixture.tutorProfileId}::uuid
       `;
       try {
         await sql`update tutors.tutor_profiles set status_code = 'suspended' where id = ${fixture.tutorProfileId}::uuid`;
         await denied();
+        await sql`
+          update tutors.tutor_profiles
+          set status_code = ${profile!['status_code'] as string}, visibility_state_code = 'suspended'
+          where id = ${fixture.tutorProfileId}::uuid
+        `;
+        await denied();
       } finally {
         await sql`
-          update tutors.tutor_profiles set status_code = ${profile!['status_code'] as string}
+          update tutors.tutor_profiles
+          set status_code = ${profile!['status_code'] as string},
+              visibility_state_code = ${profile!['visibility_state_code'] as string}
           where id = ${fixture.tutorProfileId}::uuid
         `;
       }
