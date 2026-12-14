@@ -228,6 +228,57 @@ describe('Tutor student access (isolated integration)', () => {
     }
   });
 
+  it('denies inactive student records and direct browser booking reads', async () => {
+    expect(localDatabase).toBe(true);
+    const fixture = await fixtures.confirmed();
+    const identity = await owner(fixture);
+    const { sql } = createDatabaseClient();
+    try {
+      const [student] = await sql`
+        select status_code from students.student_profiles where id = ${identity.student}::uuid
+      `;
+      const [link] = await sql`
+        select provider_subject_id from identity.auth_identity_links
+        where user_id = ${identity.actor}::uuid
+      `;
+      expect(link).toBeDefined();
+      expect(await listTutorStudentBookings(identity.actor, identity.reference)).not.toEqual([]);
+      try {
+        await sql`
+          update students.student_profiles set status_code = 'inactive'
+          where id = ${identity.student}::uuid
+        `;
+        expect(await listTutorStudentBookings(identity.actor, identity.reference)).toEqual([]);
+        const rows = await listTutorStudents(identity.actor, new Date());
+        expect(rows.map((row) => row.reference)).not.toContain(identity.reference);
+      } finally {
+        await sql`
+          update students.student_profiles set status_code = ${student!['status_code'] as string}
+          where id = ${identity.student}::uuid
+        `;
+      }
+      const claims = JSON.stringify({
+        sub: link!['provider_subject_id'],
+        role: 'authenticated',
+      });
+      await expect(
+        sql.begin(async (tx) => {
+          await tx`select set_config('request.jwt.claims', ${claims}, true)`;
+          await tx`set local role authenticated`;
+          return await tx`select reference from bookings.bookings`;
+        }),
+      ).rejects.toThrow(/permission denied/);
+      await expect(
+        sql.begin(async (tx) => {
+          await tx`set local role anon`;
+          return await tx`select reference from bookings.bookings`;
+        }),
+      ).rejects.toThrow(/permission denied/);
+    } finally {
+      await sql.end();
+    }
+  });
+
   it('rejects invalid pagination without opening a database connection', async () => {
     for (const page of [-1, 0.5, Infinity, 10001]) {
       await expect(listTutorStudents(randomUUID(), new Date(), page)).rejects.toThrow(RangeError);
