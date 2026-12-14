@@ -43,7 +43,7 @@ test('renders empty, loading and error states without exposing student records',
   await expect(page.getByRole('status').filter({ hasText: 'Loading students' })).toBeVisible();
   await expect(page.getByRole('list', { name: 'Your students' })).toHaveCount(0);
   await page.getByRole('link', { name: 'Error', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('Students could not be loaded');
+  await expect(page.getByRole('alert').filter({ hasText: 'Students could not be loaded' })).toContainText('Students could not be loaded');
   await expect(page.getByText('Example Alex')).toHaveCount(0);
   await page.getByRole('link', { name: 'Students', exact: true }).click();
   await expect(page.getByRole('list', { name: 'Your students' })).toBeVisible();
