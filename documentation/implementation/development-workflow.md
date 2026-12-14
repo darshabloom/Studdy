@@ -48,3 +48,7 @@ For contributors without local tooling, the manual equivalent is `pnpm format &&
 ## Automated-first workflow (owner-approved 14 December 2026)
 
 Supersedes session-cycle step 4 as the default: engineering executes deterministic isolated unit, integration and browser regressions, measures responsive geometry, retains screenshots and reports exact-head results. Consolidate subjective owner acceptance at workspace review; request earlier input only for genuine product decisions or indispensable live access. Development integration can proceed after equivalent automated acceptance and recording deferred visual review, subject to all applicable gates. Main release still requires consolidated visual acceptance and all security/provider/production gates. Separate local synthetic, hosted presentation and hosted lifecycle evidence. Never count unperformed checks as passed. Use PR/Shortcut comments for intermediate CI evidence; update checkpoints at meaningful boundaries rather than triggering needless rebuilds.
+
+## Required preflight and CI failure handling
+
+Follow the mandatory CI preflight and regression prevention section in AGENTS.md on every development slice. In particular, run focused desktop/mobile Playwright checks before pushing when execution is available; account for Next.js route announcer alerts, use unique semantic locators, deterministic fixtures and real production-build behaviour. Record unavailable local checks explicitly. Preserve all mandatory CI and security gates; investigate flaky tests even if retries succeed.
