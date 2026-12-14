@@ -32,7 +32,9 @@ test('renders minimal student cards and fits the viewport', async ({ page }, tes
   });
 });
 
-test('renders empty, loading and error states without exposing student records', async ({ page }) => {
+test('renders empty, loading and error states without exposing student records', async ({
+  page,
+}) => {
   await page.goto(route);
   await page.getByRole('link', { name: 'Empty', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'No students yet' })).toBeVisible();

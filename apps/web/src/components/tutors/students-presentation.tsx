@@ -27,7 +27,10 @@ function nextLesson(student: TutorStudentSummary): string {
 export function TutorStudentsPresentation({ state }: { state: StudentsState }) {
   return (
     <section className="flex min-w-0 flex-col gap-4">
-      <PageHeader title="Students" description="Students you have confirmed or completed bookings with." />
+      <PageHeader
+        title="Students"
+        description="Students you have confirmed or completed bookings with."
+      />
       {state.status === 'loading' ? (
         <div
           role="status"
@@ -63,7 +66,9 @@ export function TutorStudentsPresentation({ state }: { state: StudentsState }) {
               </div>
               <div className="grid min-w-0 gap-3 border-t border-surface-border pt-3 sm:grid-cols-2">
                 <Fact label="Subjects">
-                  <span className="break-words">{student.subjects.join(', ') || 'None recorded'}</span>
+                  <span className="break-words">
+                    {student.subjects.join(', ') || 'None recorded'}
+                  </span>
                 </Fact>
                 <Fact label="Bookings">{student.bookingCount}</Fact>
                 <div className="min-w-0 sm:col-span-2">

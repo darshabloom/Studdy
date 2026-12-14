@@ -50,15 +50,26 @@ export default async function StudentsFixture({
   const { view } = await searchParams;
   return (
     <main className="mx-auto flex max-w-6xl flex-col gap-4 p-3 md:p-6">
-      <div role="status" className="rounded-lg border border-surface-border bg-parent-gold-pale p-3">
+      <div
+        role="status"
+        className="rounded-lg border border-surface-border bg-parent-gold-pale p-3"
+      >
         <p className="font-semibold">Synthetic Students preview</p>
         <p className="text-sm">Fictional records only. No data is read, saved or submitted.</p>
       </div>
       <nav aria-label="Fixture states" className="flex flex-wrap gap-4 text-sm underline">
-        <Link href={route} aria-current={!view ? 'page' : undefined}>Students</Link>
-        <Link href={`${route}?view=empty`} aria-current={view === 'empty' ? 'page' : undefined}>Empty</Link>
-        <Link href={`${route}?view=loading`} aria-current={view === 'loading' ? 'page' : undefined}>Loading</Link>
-        <Link href={`${route}?view=error`} aria-current={view === 'error' ? 'page' : undefined}>Error</Link>
+        <Link href={route} aria-current={!view ? 'page' : undefined}>
+          Students
+        </Link>
+        <Link href={`${route}?view=empty`} aria-current={view === 'empty' ? 'page' : undefined}>
+          Empty
+        </Link>
+        <Link href={`${route}?view=loading`} aria-current={view === 'loading' ? 'page' : undefined}>
+          Loading
+        </Link>
+        <Link href={`${route}?view=error`} aria-current={view === 'error' ? 'page' : undefined}>
+          Error
+        </Link>
       </nav>
       <TutorStudentsPresentation
         state={
