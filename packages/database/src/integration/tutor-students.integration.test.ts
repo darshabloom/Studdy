@@ -2,13 +2,13 @@ import { randomUUID } from 'node:crypto';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createDatabaseClient, databaseUrl } from '../client';
 import { listTutorStudentBookings, listTutorStudents } from '../repositories/tutor-students';
-import { paymentFixtures, type PaymentFixture } from './helpers/payment-fixtures';
+import { tutorStudentFixtures, type StudentBookingFixture } from './helpers/tutor-student-fixtures';
 
 // Fail closed before any fixture mutation; never use a shared hosted database.
 const localDatabase = ['127.0.0.1', 'localhost', '[::1]'].includes(new URL(databaseUrl()).hostname);
-const fixtures = paymentFixtures(2700);
+const fixtures = tutorStudentFixtures();
 
-async function owner(fixture: PaymentFixture) {
+async function owner(fixture: StudentBookingFixture) {
   const { sql } = createDatabaseClient();
   try {
     const [row] = await sql`
@@ -48,7 +48,7 @@ describe('Tutor student access (isolated integration)', () => {
     const student = rows.find((row) => row.reference === identity.reference);
     expect(student).toBeDefined();
     expect(rows.filter((row) => row.reference === identity.reference)).toHaveLength(1);
-    expect(student!.bookingCount).toBeGreaterThanOrEqual(2);
+    expect(student!.bookingCount).toBe(2);
     expect(student!.subjects.length).toBeGreaterThan(0);
     expect(student!.nextTimeZone).toBe('Pacific/Auckland');
     expect(student!.nextStartAt).toEqual(identity.starts);
@@ -87,7 +87,7 @@ describe('Tutor student access (isolated integration)', () => {
         const bookings = await listTutorStudentBookings(actor['id'] as string, identity.reference);
         expect(bookings.map((row) => row.reference)).not.toContain(identity.booking);
         const students = await listTutorStudents(actor['id'] as string, new Date());
-        expect(students.map((row) => row.nextBookingReference)).not.toContain(identity.booking);
+        expect(students.map((row) => row.reference)).not.toContain(identity.reference);
       }
     } finally {
       await sql.end();
