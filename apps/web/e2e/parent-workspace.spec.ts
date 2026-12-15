@@ -167,7 +167,10 @@ test.describe('parent workspace', () => {
     await expect(page).toHaveURL(/\/edit$/, { timeout: 15_000 });
     await expect(page.getByLabel("Student's first name")).toHaveValue(STUDENT);
     await snap(page, 'parent-student-edit');
-    await page.getByLabel('School (optional)').fill('Kōwhai College');
+    const school = page.getByLabel('School (optional)');
+    const schoolName =
+      (await school.inputValue()) === 'Kōwhai College' ? 'Rimu College' : 'Kōwhai College';
+    await school.fill(schoolName);
 
     // If the save does not land, say what the browser was waiting on: the
     // page text alone ("Saving…") cannot tell a slow server from a lost reply.
@@ -179,6 +182,12 @@ test.describe('parent workspace', () => {
       if (response.request().method() === 'POST') {
         traffic.push(`< ${String(response.status())} ${response.url()}`);
       }
+    });
+    page.on('requestfinished', (request) => {
+      if (request.method() === 'POST') traffic.push(`finished POST ${request.url()}`);
+    });
+    page.on('framenavigated', (frame) => {
+      if (frame === page.mainFrame()) traffic.push(`navigation ${frame.url()}`);
     });
     page.on('requestfailed', (request) => {
       traffic.push(`x ${request.method()} ${request.url()} ${request.failure()?.errorText ?? ''}`);
@@ -195,7 +204,9 @@ test.describe('parent workspace', () => {
     // is the heaviest read in this spec; on a busy runner that has taken longer
     // than fifteen seconds while the button still honestly read "Saving…".
     await expect(page).toHaveURL(/\/parent\/students\/STUDENT-\d+$/, { timeout: 45_000 });
-    await expect(page.getByText(/Kōwhai College/)).toBeVisible();
+    await expect(page.getByText(schoolName, { exact: true })).toBeVisible();
+    await page.reload();
+    await expect(page.getByText(schoolName, { exact: true })).toBeVisible();
   });
 
   test('bookings keeps requests apart from bookings, and defers recurring honestly', async ({
