@@ -95,3 +95,49 @@ test('denies unknown and other-tutor synthetic references identically', async ({
   });
   expect(response.status()).toBe(404);
 });
+
+test('supports keyboard navigation and preserves privacy across student journeys', async ({
+  page,
+}) => {
+  await page.goto(route);
+  const list = page.getByRole('list', { name: 'Your students' });
+  const alex = list.getByRole('link', { name: 'Example Alex', exact: true });
+  await alex.focus();
+  await expect(alex).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Example Alex', exact: true })).toBeVisible();
+  const main = page.getByRole('main');
+  await expect(main).not.toContainText('Example Sam');
+  await expect(main).not.toContainText(
+    /guardian|school|date of birth|family account|payment amount/i,
+  );
+  await expect(main.getByRole('button')).toHaveCount(0);
+  const back = main.getByRole('link', { name: 'Back to Students', exact: true });
+  await back.focus();
+  await expect(back).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(list).toBeVisible();
+  await list.getByRole('link', { name: 'Example Sam', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Example Sam', exact: true })).toBeVisible();
+  await expect(main).not.toContainText('Example Alex');
+  await expect(main).not.toContainText(
+    /guardian|school|date of birth|family account|payment amount/i,
+  );
+  await expect(main.getByRole('button')).toHaveCount(0);
+});
+
+test('rejects ambiguous detail and state parameters without exposing fixture data', async ({
+  request,
+}) => {
+  for (const query of [
+    'student=SYNTHETIC-STUDENT-01&view=empty',
+    'student=SYNTHETIC-STUDENT-01&student=SYNTHETIC-STUDENT-02',
+    'student=',
+  ]) {
+    const response = await request.get(`${route}?${query}`);
+    expect(response.status()).toBe(404);
+    const body = await response.text();
+    expect(body).not.toContain('Example Alex');
+    expect(body).not.toContain('Example Sam');
+  }
+});
