@@ -13,7 +13,7 @@ test('renders minimal student cards and fits the viewport', async ({ page }, tes
   await expect(cards.nth(0)).toContainText('Mathematics, Science');
   await expect(cards.nth(0)).toContainText(/16 Dec.*3:00\s*pm/i);
   await expect(cards.nth(1)).toContainText('No upcoming confirmed lesson');
-  await expect(list.getByRole('link')).toHaveCount(0);
+  await expect(list.getByRole('link')).toHaveCount(2);
   const geometry = await list.evaluate((root) => {
     const boxes = Array.from(root.children, (child) => child.getBoundingClientRect());
     return {
@@ -53,5 +53,43 @@ test('renders empty, loading and error states without exposing student records',
 
 test('rejects a non-loopback Host header', async ({ request }) => {
   const response = await request.get(route, { headers: { Host: 'example.invalid' } });
+  expect(response.status()).toBe(404);
+});
+
+test('opens only the selected student history and returns to the list', async ({ page }, testInfo) => {
+  await page.goto(route);
+  await page.getByRole('link', { name: 'Example Alex', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Example Alex', exact: true })).toBeVisible();
+  const history = page.getByRole('list', { name: 'Student bookings' });
+  await expect(history.getByRole('listitem')).toHaveCount(4);
+  await expect(history.getByText('Confirmed', { exact: true })).toHaveCount(1);
+  await expect(history.getByText('Completed', { exact: true })).toHaveCount(3);
+  await expect(history.getByText('English', { exact: true })).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
+    true,
+  );
+  await mkdir('test-results/screens', { recursive: true });
+  await page.screenshot({
+    path: `test-results/screens/student-detail-${testInfo.project.name}.png`,
+    fullPage: true,
+  });
+  await page.getByRole('link', { name: 'Back to Students' }).click();
+  await page.getByRole('link', { name: 'Example Sam', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Example Sam', exact: true })).toBeVisible();
+  await expect(history.getByRole('listitem')).toHaveCount(1);
+  await expect(history.getByText('English', { exact: true })).toBeVisible();
+  await expect(history.getByText('Mathematics', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('No upcoming confirmed lesson', { exact: true })).toBeVisible();
+});
+
+test('denies unknown and other-tutor synthetic references identically', async ({ request }) => {
+  for (const reference of ['UNKNOWN', 'SYNTHETIC-OTHER-TUTOR-01']) {
+    const response = await request.get(`${route}?student=${reference}`);
+    expect(response.status()).toBe(404);
+    expect(await response.text()).not.toContain('Example Alex');
+  }
+  const response = await request.get(`${route}?student=SYNTHETIC-STUDENT-01`, {
+    headers: { Host: 'example.invalid' },
+  });
   expect(response.status()).toBe(404);
 });
