@@ -127,7 +127,10 @@ export default async function StudentsFixture({
             <Link href={`${route}?view=empty`} aria-current={view === 'empty' ? 'page' : undefined}>
               Empty
             </Link>
-            <Link href={`${route}?view=loading`} aria-current={view === 'loading' ? 'page' : undefined}>
+            <Link
+              href={`${route}?view=loading`}
+              aria-current={view === 'loading' ? 'page' : undefined}
+            >
               Loading
             </Link>
             <Link href={`${route}?view=error`} aria-current={view === 'error' ? 'page' : undefined}>
