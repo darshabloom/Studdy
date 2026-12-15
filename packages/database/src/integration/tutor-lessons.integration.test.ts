@@ -1,7 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createDatabaseClient, databaseUrl } from '../client';
-import { findTutorLesson, listTutorLessons, TUTOR_LESSON_PAGE_SIZE } from '../repositories/tutor-lessons';
+import {
+  findTutorLesson,
+  listTutorLessons,
+  TUTOR_LESSON_PAGE_SIZE,
+} from '../repositories/tutor-lessons';
 import { tutorStudentFixtures, type StudentBookingFixture } from './helpers/tutor-student-fixtures';
 
 // Fail closed before any fixture mutation; never use a shared hosted database.
@@ -71,9 +75,7 @@ describe('Tutor lesson access (isolated integration)', () => {
       for (const actor of actors) {
         const id = actor['id'] as string;
         expect(await findTutorLesson(id, first.booking)).toBeNull();
-        expect((await listTutorLessons(id)).map((row) => row.reference)).not.toContain(
-          first.booking,
-        );
+        expect((await listTutorLessons(id)).map((row) => row.reference)).not.toContain(first.booking);
       }
     } finally {
       await sql.end();
