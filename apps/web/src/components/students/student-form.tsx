@@ -1,6 +1,5 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useActionState, useEffect, useState } from 'react';
 import { Alert, Button, Field, Label } from '@studdy/design-system';
 import { SCHOOL_YEAR_CODES, schoolYearLabel } from '@studdy/domain/students';
@@ -33,14 +32,16 @@ export function StudentForm({ action, variant, submitLabel, initial }: StudentFo
   const isSelf = variant === 'self';
 
   // An action that saved and named a destination is followed from here.
-  const router = useRouter();
   const savedHref = state.savedHref;
   useEffect(() => {
-    if (savedHref === undefined) return;
-    // Drop anything cached from before the save, then go.
-    router.refresh();
-    router.push(savedHref);
-  }, [savedHref, router]);
+    if (savedHref === undefined || !savedHref.startsWith('/') || savedHref.startsWith('//')) {
+      return;
+    }
+    const destination = new URL(savedHref, window.location.origin);
+    if (destination.origin !== window.location.origin) return;
+    // Read the saved record in a fresh document without competing RSC navigations.
+    window.location.replace(destination.href);
+  }, [savedHref]);
 
   return (
     <form action={formAction} className="flex flex-col gap-4" noValidate>
