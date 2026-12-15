@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import type { TutorStudentSummary } from '@studdy/database';
 import { Fact, Initial, PageHeader } from '@/components/parent/kit';
 
@@ -6,7 +7,7 @@ type StudentsState =
   | { readonly status: 'loading' }
   | { readonly status: 'error' };
 
-function nextLesson(student: TutorStudentSummary): string {
+export function nextLesson(student: TutorStudentSummary): string {
   if (student.nextStartAt === null || student.nextTimeZone === null) {
     return 'No upcoming confirmed lesson';
   }
@@ -24,7 +25,13 @@ function nextLesson(student: TutorStudentSummary): string {
 }
 
 /** Read-only presentation; receives only the allowlisted tutor student projection. */
-export function TutorStudentsPresentation({ state }: { state: StudentsState }) {
+export function TutorStudentsPresentation({
+  state,
+  detailBaseHref,
+}: {
+  state: StudentsState;
+  detailBaseHref?: string;
+}) {
   return (
     <section className="flex min-w-0 flex-col gap-4">
       <PageHeader
@@ -61,7 +68,16 @@ export function TutorStudentsPresentation({ state }: { state: StudentsState }) {
               <div className="flex min-w-0 items-center gap-3">
                 <Initial name={student.preferredName} />
                 <h2 className="min-w-0 break-words text-base font-semibold text-parent-navy">
-                  {student.preferredName}
+                  {detailBaseHref === undefined ? (
+                    student.preferredName
+                  ) : (
+                    <Link
+                      href={`${detailBaseHref}?student=${encodeURIComponent(student.reference)}`}
+                      className="underline-offset-4 hover:underline focus-visible:underline"
+                    >
+                      {student.preferredName}
+                    </Link>
+                  )}
                 </h2>
               </div>
               <div className="grid min-w-0 gap-3 border-t border-surface-border pt-3 sm:grid-cols-2">
