@@ -108,7 +108,9 @@ test('supports keyboard navigation and preserves privacy across student journeys
   await expect(page.getByRole('heading', { name: 'Example Alex', exact: true })).toBeVisible();
   const main = page.getByRole('main');
   await expect(main).not.toContainText('Example Sam');
-  await expect(main).not.toContainText(/guardian|school|date of birth|family account|payment amount/i);
+  await expect(main).not.toContainText(
+    /guardian|school|date of birth|family account|payment amount/i,
+  );
   await expect(main.getByRole('button')).toHaveCount(0);
   const back = main.getByRole('link', { name: 'Back to Students', exact: true });
   await back.focus();
@@ -118,7 +120,9 @@ test('supports keyboard navigation and preserves privacy across student journeys
   await list.getByRole('link', { name: 'Example Sam', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Example Sam', exact: true })).toBeVisible();
   await expect(main).not.toContainText('Example Alex');
-  await expect(main).not.toContainText(/guardian|school|date of birth|family account|payment amount/i);
+  await expect(main).not.toContainText(
+    /guardian|school|date of birth|family account|payment amount/i,
+  );
   await expect(main.getByRole('button')).toHaveCount(0);
 });
 
