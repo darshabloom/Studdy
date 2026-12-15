@@ -204,9 +204,9 @@ test.describe('parent workspace', () => {
     // is the heaviest read in this spec; on a busy runner that has taken longer
     // than fifteen seconds while the button still honestly read "Saving…".
     await expect(page).toHaveURL(/\/parent\/students\/STUDENT-\d+$/, { timeout: 45_000 });
-    await expect(page.getByText(schoolName, { exact: true })).toBeVisible();
+    await expect(page.getByText(`Year 8 · ${schoolName}`, { exact: true })).toBeVisible();
     await page.reload();
-    await expect(page.getByText(schoolName, { exact: true })).toBeVisible();
+    await expect(page.getByText(`Year 8 · ${schoolName}`, { exact: true })).toBeVisible();
   });
 
   test('bookings keeps requests apart from bookings, and defers recurring honestly', async ({
