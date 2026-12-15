@@ -56,7 +56,9 @@ test('rejects a non-loopback Host header', async ({ request }) => {
   expect(response.status()).toBe(404);
 });
 
-test('opens only the selected student history and returns to the list', async ({ page }, testInfo) => {
+test('opens only the selected student history and returns to the list', async ({
+  page,
+}, testInfo) => {
   await page.goto(route);
   await page.getByRole('link', { name: 'Example Alex', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Example Alex', exact: true })).toBeVisible();
