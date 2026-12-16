@@ -284,3 +284,10 @@ export {
   type TutorStudentSummary,
   type TutorStudentBooking,
 } from './repositories/tutor-students';
+
+export {
+  listTutorLessons,
+  findTutorLesson,
+  TUTOR_LESSON_PAGE_SIZE,
+  type TutorLesson,
+} from './repositories/tutor-lessons';
