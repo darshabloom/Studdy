@@ -14,6 +14,19 @@ export type TutorLesson = {
   readonly lessonFormatCode: 'online' | 'in_person';
 };
 
+type TutorLessonRow = Omit<TutorLesson, 'scheduledStartAt' | 'scheduledEndAt'> & {
+  readonly scheduledStartAt: string | Date;
+  readonly scheduledEndAt: string | Date;
+};
+
+function normaliseLesson(row: TutorLessonRow): TutorLesson {
+  return {
+    ...row,
+    scheduledStartAt: new Date(row.scheduledStartAt),
+    scheduledEndAt: new Date(row.scheduledEndAt),
+  };
+}
+
 export const TUTOR_LESSON_PAGE_SIZE = 25;
 
 function pageOffset(page: number): number {
@@ -67,12 +80,13 @@ export async function listTutorLessons(
   const offset = pageOffset(page);
   const { sql } = createDatabaseClient();
   try {
-    return await sql<TutorLesson[]>`
+    const rows = await sql<TutorLessonRow[]>`
       with eligible as (${eligibleLessons(sql, actorUserId)})
       select ${projection(sql)} from eligible
       order by scheduled_start_at desc, reference
       limit ${TUTOR_LESSON_PAGE_SIZE} offset ${offset}
     `;
+    return rows.map(normaliseLesson);
   } finally {
     await sql.end();
   }
@@ -85,13 +99,13 @@ export async function findTutorLesson(
 ): Promise<TutorLesson | null> {
   const { sql } = createDatabaseClient();
   try {
-    const rows = await sql<TutorLesson[]>`
+    const rows = await sql<TutorLessonRow[]>`
       with eligible as (${eligibleLessons(sql, actorUserId)})
       select ${projection(sql)} from eligible
       where reference = ${reference}
       limit 1
     `;
-    return rows[0] ?? null;
+    return rows[0] === undefined ? null : normaliseLesson(rows[0]);
   } finally {
     await sql.end();
   }

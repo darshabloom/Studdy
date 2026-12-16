@@ -28,7 +28,7 @@ async function owner(fixture: StudentBookingFixture) {
       reference: row!['reference'] as string,
       student: row!['student'] as string,
       booking: row!['booking'] as string,
-      starts: row!['starts'] as Date,
+      starts: new Date(row!['starts'] as string),
     };
   } finally {
     await sql.end();
@@ -48,6 +48,8 @@ describe('Tutor lesson access (isolated integration)', () => {
     expect(rows.map((row) => row.reference)).toEqual([second.booking, first.booking]);
     const detail = await findTutorLesson(first.actor, first.booking);
     expect(detail).toEqual(rows[1]);
+    expect(detail?.scheduledStartAt).toBeInstanceOf(Date);
+    expect(detail?.scheduledEndAt).toBeInstanceOf(Date);
     expect(detail).toMatchObject({
       scheduledStartAt: first.starts,
       timeZone: 'Pacific/Auckland',
