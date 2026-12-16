@@ -60,7 +60,10 @@ function projection(sql: Sql) {
 }
 
 /** Read agreed bookings without inferring attendance or changing their state. */
-export async function listTutorLessons(actorUserId: string, page = 0): Promise<readonly TutorLesson[]> {
+export async function listTutorLessons(
+  actorUserId: string,
+  page = 0,
+): Promise<readonly TutorLesson[]> {
   const offset = pageOffset(page);
   const { sql } = createDatabaseClient();
   try {

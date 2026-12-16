@@ -75,7 +75,9 @@ describe('Tutor lesson access (isolated integration)', () => {
       for (const actor of actors) {
         const id = actor['id'] as string;
         expect(await findTutorLesson(id, first.booking)).toBeNull();
-        expect((await listTutorLessons(id)).map((row) => row.reference)).not.toContain(first.booking);
+        expect((await listTutorLessons(id)).map((row) => row.reference)).not.toContain(
+          first.booking,
+        );
       }
     } finally {
       await sql.end();
@@ -267,4 +269,26 @@ describe('Tutor lesson access (isolated integration)', () => {
       await expect(listTutorLessons(identity.actor, page)).rejects.toThrow(RangeError);
     }
   });
+
+  it('returns every owned lesson across the full page boundary without duplicates', async () => {
+    expect(localDatabase).toBe(true);
+    const records = [];
+    for (let index = 0; index < TUTOR_LESSON_PAGE_SIZE + 2; index += 1) {
+      records.push(await owner(await fixtures.confirmed()));
+    }
+    const actor = records[0]!.actor;
+    const expected = records
+      .sort((left, right) => right.starts.getTime() - left.starts.getTime())
+      .map((row) => row.booking);
+    const first = await listTutorLessons(actor, 0);
+    const second = await listTutorLessons(actor, 1);
+    expect(first).toHaveLength(TUTOR_LESSON_PAGE_SIZE);
+    expect(second).toHaveLength(2);
+    expect(await listTutorLessons(actor, 2)).toEqual([]);
+    const references = [...first, ...second].map((row) => row.reference);
+    expect(references).toEqual(expected);
+    expect(new Set(references).size).toBe(expected.length);
+    expect(await listTutorLessons(actor, 0)).toEqual(first);
+    expect(await listTutorLessons(actor, 1)).toEqual(second);
+  }, 60_000);
 });
