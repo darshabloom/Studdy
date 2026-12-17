@@ -1,0 +1,81 @@
+import { expect, test, type Page } from '@playwright/test';
+import { mkdir } from 'node:fs/promises';
+
+// Only the isolated loopback stack may receive seeded credentials.
+const localStack =
+  process.env.STUDDY_ENVIRONMENT === 'local' &&
+  process.env.NEXT_PUBLIC_SUPABASE_URL === 'http://127.0.0.1:14321' &&
+  process.env.VERCEL === undefined;
+
+async function signIn(page: Page, email: string): Promise<void> {
+  await page.goto('/sign-in');
+  await page.getByLabel('Email address').fill(email);
+  await page.getByLabel('Password').fill('Studdy-local-only-1');
+  await page.getByRole('button', { name: 'Log in' }).click();
+  await page.waitForURL((url) => !url.pathname.startsWith('/sign-in'), { timeout: 15_000 });
+}
+
+test.describe('DR-01 authenticated shell baseline', () => {
+  test.skip(!localStack, 'Requires isolated local Supabase');
+
+  test('captures Tutor Home and Calendar with real workspace chrome', async ({ page }, testInfo) => {
+    // Direct navigation after sign-in avoids changing the shared workspace preference.
+    await signIn(page, 'parent.tutor@local.studdy.test');
+    await page.goto('/tutor');
+    const header = page.getByRole('banner');
+    const nav = header.getByRole('navigation', { name: 'Workspace', exact: true });
+    const main = page.getByRole('main');
+    await expect(main.getByRole('heading', { name: 'Tutor dashboard' })).toBeAttached();
+    await expect(header.getByRole('img', { name: 'Studdy' })).toBeVisible();
+    await expect(nav.getByRole('link', { name: 'Home', exact: true })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    for (const label of ['Students', 'Lessons', 'Earnings', 'Resources']) {
+      await expect(nav.getByLabel(`${label}, coming soon`, { exact: true })).toBeAttached();
+      await expect(nav.getByRole('link', { name: label, exact: true })).toHaveCount(0);
+    }
+    const tools = main.getByRole('navigation', { name: 'Tutor tools' });
+    for (const label of ['Booking requests', 'Availability', 'Services', 'Getting paid']) {
+      await expect(tools.getByRole('link', { name: label, exact: true })).toBeVisible();
+    }
+
+    const account = header.locator('summary[aria-label^="Account menu for "]');
+    await account.focus();
+    await expect(account).toBeFocused();
+    await account.press('Enter');
+    await expect(header.getByRole('link', { name: 'My profile' })).toBeVisible();
+    await account.press('Enter');
+    await expect(header.getByRole('link', { name: 'My profile' })).toBeHidden();
+
+    const switcher = header.locator('summary').filter({ hasText: /^Tutor/ });
+    await switcher.click();
+    await expect(header.getByRole('button', { name: 'Parent', exact: true })).toBeVisible();
+    await switcher.click();
+
+    await mkdir('test-results/screens', { recursive: true });
+    await page.screenshot({
+      path: `test-results/screens/dr01-shell-home-${testInfo.project.name}.png`,
+      fullPage: true,
+    });
+
+    await nav.getByRole('link', { name: 'Calendar', exact: true }).click();
+    await expect(page).toHaveURL(/\/tutor\/calendar/);
+    await expect(main.getByRole('heading', { name: 'Calendar', exact: true })).toBeVisible();
+    await expect(nav.getByRole('link', { name: 'Calendar', exact: true })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    await page.screenshot({
+      path: `test-results/screens/dr01-shell-calendar-${testInfo.project.name}.png`,
+      fullPage: true,
+    });
+  });
+
+  test('restricted Tutor cannot render dashboard content', async ({ page }) => {
+    await signIn(page, 'restricted.tutor@local.studdy.test');
+    await page.goto('/tutor');
+    await expect(page.getByText(/You do not have access to the Tutor workspace/i)).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Tutor dashboard' })).toHaveCount(0);
+  });
+});
