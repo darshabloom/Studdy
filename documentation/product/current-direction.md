@@ -52,3 +52,7 @@ Affected implementation: selection transaction in packages/database/src/reposito
 ## Automated-first development decision — 14 December 2026 (approved)
 
 Owner approved engineering-led automated functional, desktop/mobile browser and regression acceptance, with consolidated subjective Tutor workspace review. Supersedes repeated per-slice owner checklists as the default testing method, while retaining product requirements and all security and release gates. PR #88 presentation checks are to be automated where feasible; hosted access and lifecycle evidence remain separate. Never record unperformed checks as passed.
+
+## DR-01 — Tutor design reconciliation (18 December 2026, owner-directed)
+
+Pause T04.2c and further feature expansion pending D01–D05 and owner review. [Design reconciliation register](tutor-design-reconciliation.md) supersedes the earlier statement that the master Figma URL is unverified: actual master and frame metadata recovered; named PNGs and rendered screenshots still outstanding due to Figma Starter limit. Preserve SC-60 layout/motif blend and recovered global navigation, official logo and component decisions; later frame approvals remain unverified. Resume only after explicit owner direction; no change to functionality or security authority.
