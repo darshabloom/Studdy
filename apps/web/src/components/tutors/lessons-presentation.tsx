@@ -21,13 +21,7 @@ function scheduledTime(lesson: TutorLesson, date: Date): string {
 }
 
 /** Booking status is authoritative; elapsed time never implies completion. */
-export function TutorLessonsPresentation({
-  state,
-  now,
-}: {
-  state: LessonsState;
-  now: Date;
-}) {
+export function TutorLessonsPresentation({ state, now }: { state: LessonsState; now: Date }) {
   return (
     <section aria-label="Lessons workspace" className="flex min-w-0 flex-col gap-4">
       <PageHeader title="Lessons" description="Your confirmed and completed lesson bookings." />
@@ -75,7 +69,9 @@ export function TutorLessonsPresentation({
                   {lesson.lessonFormatCode === 'online' ? 'Online' : 'In person'}
                 </Fact>
                 <div className="min-w-0 sm:col-span-2">
-                  <Fact label="Scheduled start">{scheduledTime(lesson, lesson.scheduledStartAt)}</Fact>
+                  <Fact label="Scheduled start">
+                    {scheduledTime(lesson, lesson.scheduledStartAt)}
+                  </Fact>
                   <Fact label="Scheduled end">{scheduledTime(lesson, lesson.scheduledEndAt)}</Fact>
                   <Fact label="Time zone">{lesson.timeZone}</Fact>
                 </div>

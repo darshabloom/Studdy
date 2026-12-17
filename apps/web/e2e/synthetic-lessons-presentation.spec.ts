@@ -23,7 +23,9 @@ test('renders booking status, schedule and minimal lesson fields within the view
   await expect(sam.getByText('Elapsed — still confirmed', { exact: true })).toBeVisible();
   await expect(sam.getByText('In person', { exact: true })).toBeVisible();
   await expect(riley.getByText('Completed', { exact: true })).toBeVisible();
-  await expect(list).not.toContainText(/guardian|school|date of birth|family account|payment amount/i);
+  await expect(list).not.toContainText(
+    /guardian|school|date of birth|family account|payment amount/i,
+  );
   await expect(workspace.getByRole('button')).toHaveCount(0);
   const geometry = await list.evaluate((root) => {
     const boxes = Array.from(root.children, (child) => child.getBoundingClientRect());
