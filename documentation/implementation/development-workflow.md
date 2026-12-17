@@ -52,3 +52,7 @@ Supersedes session-cycle step 4 as the default: engineering executes determinist
 ## Required preflight and CI failure handling
 
 Follow the mandatory CI preflight and regression prevention section in AGENTS.md on every development slice. In particular, run focused desktop/mobile Playwright checks before pushing when execution is available; account for Next.js route announcer alerts, use unique semantic locators, deterministic fixtures and real production-build behaviour. Record unavailable local checks explicitly. Preserve all mandatory CI and security gates; investigate flaky tests even if retries succeed.
+
+## Continuous visual fidelity (DR-01, 18 December 2026)
+
+Before each UI slice retrieve approved reference and node/version, record design status and compare actual desktop/mobile workspace screenshots, including header/navigation, hierarchy, brand assets and component states. Track deviations and blocked visual checks explicitly; do not equate isolated fixture geometry with design approval. Retain automated-first testing and consolidated owner subjective review; all existing release gates remain. Follow [D01–D06](../product/tutor-design-reconciliation.md); T04 expansion paused.
