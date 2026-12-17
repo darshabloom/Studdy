@@ -13,33 +13,33 @@ Decision DR-01, 18 December 2026 NZDT: owner directed a pause of T04 feature exp
 
 Links resolve to actual metadata-derived frame IDs, not rendered screenshot evidence. Preserve master unchanged.
 
-| Page | Page node | Frame | Reference/status |
-| --- | --- | --- | --- |
-| 03 | 16:183 | [16:1138](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-1138) | Shared navigation review board; reviewed direction |
-| 03 | 16:183 | [16:1535](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-1535) | Desktop light header |
-| 03 | 16:183 | [16:1709](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-1709) | Mobile light navigation |
-| 05 | 16:8324 | [16:8325](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-8325) | Desktop Home v0.5; approved layout direction |
-| 06 | 16:8682 | [16:8724](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-8724) | Brand motifs review board; sunbursts rejected |
-| 07 | 16:8806 | [16:8807](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-8807) | Home v0.6 desktop light; approved historical visual reference |
-| 08 | 16:9197 | [16:10122](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-10122) | Dark desktop; approval unverified |
-| 08 | 16:9197 | [16:10344](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-10344) | Light tablet; approval unverified |
-| 08 | 16:9197 | [16:10557](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-10557) | Dark tablet; approval unverified |
-| 08 | 16:9197 | [16:10772](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-10772) | Light mobile; approval unverified |
-| 08 | 16:9197 | [16:10909](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-10909) | Dark mobile; approval unverified |
-| 12 | 16:13193 | [16:13408](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-13408) | Booking requests inbox; approval unverified |
-| 12 | 16:13193 | [16:13497](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-13497) | Contextual request drawer; approval unverified |
-| 14 | 16:14565 | [16:14566](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-14566) | Calendar light v1.3; approval unverified |
-| 15 | 16:15545 | [16:16337](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-16337) | Unified Home landing v1.4; approval unverified |
-| 15 | 16:15545 | [16:15546](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-15546) | Calendar v1.4; approval unverified |
-| 15 | 16:15545 | [16:15805](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-15805) | Students v1.4; approval unverified |
-| 15 | 16:15545 | [16:15850](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-15850) | Student profile drawer; approval unverified |
-| 15 | 16:15545 | [16:15992](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-15992) | Lessons v1.4; approval unverified |
-| 15 | 16:15545 | [16:16037](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-16037) | Prepare lesson drawer; approval unverified |
-| 15 | 16:15545 | [16:16064](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-16064) | Summary review drawer; approval unverified |
-| 15 | 16:15545 | [16:16105](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-16105) | Resources v1.4; approval unverified |
-| 15 | 16:15545 | [16:16217](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-16217) | Earnings v1.4; approval unverified |
-| 15 | 16:15545 | [16:16392](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-16392) | Calendar dark example; approval unverified |
-| 15 | 16:15545 | [16:16503](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-16503) | Students dark example; approval unverified |
+| Page | Page node | Frame                                                                            | Reference/status                                              |
+| ---- | --------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| 03   | 16:183    | [16:1138](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-1138)   | Shared navigation review board; reviewed direction            |
+| 03   | 16:183    | [16:1535](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-1535)   | Desktop light header                                          |
+| 03   | 16:183    | [16:1709](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-1709)   | Mobile light navigation                                       |
+| 05   | 16:8324   | [16:8325](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-8325)   | Desktop Home v0.5; approved layout direction                  |
+| 06   | 16:8682   | [16:8724](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-8724)   | Brand motifs review board; sunbursts rejected                 |
+| 07   | 16:8806   | [16:8807](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-8807)   | Home v0.6 desktop light; approved historical visual reference |
+| 08   | 16:9197   | [16:10122](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-10122) | Dark desktop; approval unverified                             |
+| 08   | 16:9197   | [16:10344](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-10344) | Light tablet; approval unverified                             |
+| 08   | 16:9197   | [16:10557](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-10557) | Dark tablet; approval unverified                              |
+| 08   | 16:9197   | [16:10772](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-10772) | Light mobile; approval unverified                             |
+| 08   | 16:9197   | [16:10909](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-10909) | Dark mobile; approval unverified                              |
+| 12   | 16:13193  | [16:13408](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-13408) | Booking requests inbox; approval unverified                   |
+| 12   | 16:13193  | [16:13497](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-13497) | Contextual request drawer; approval unverified                |
+| 14   | 16:14565  | [16:14566](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-14566) | Calendar light v1.3; approval unverified                      |
+| 15   | 16:15545  | [16:16337](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-16337) | Unified Home landing v1.4; approval unverified                |
+| 15   | 16:15545  | [16:15546](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-15546) | Calendar v1.4; approval unverified                            |
+| 15   | 16:15545  | [16:15805](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-15805) | Students v1.4; approval unverified                            |
+| 15   | 16:15545  | [16:15850](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-15850) | Student profile drawer; approval unverified                   |
+| 15   | 16:15545  | [16:15992](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-15992) | Lessons v1.4; approval unverified                             |
+| 15   | 16:15545  | [16:16037](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-16037) | Prepare lesson drawer; approval unverified                    |
+| 15   | 16:15545  | [16:16064](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-16064) | Summary review drawer; approval unverified                    |
+| 15   | 16:15545  | [16:16105](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-16105) | Resources v1.4; approval unverified                           |
+| 15   | 16:15545  | [16:16217](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-16217) | Earnings v1.4; approval unverified                            |
+| 15   | 16:15545  | [16:16392](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-16392) | Calendar dark example; approval unverified                    |
+| 15   | 16:15545  | [16:16503](https://www.figma.com/design/jRzxtA6hrcxGapMIsRrzqC?node-id=16-16503) | Students dark example; approval unverified                    |
 
 Additional verified page nodes: 04 v3 16:2069 (earlier rejected floating decoration); 09 v0.8 16:11046; 10 v0.9 16:11914; 11 booking journey v1.0 16:12129; 13 workspace v1.2 16:13684. Later approvals and exact visual comparison outstanding.
 
@@ -54,15 +54,15 @@ Additional verified page nodes: 04 v3 16:2069 (earlier rejected floating decorat
 
 ## Source-based deviation audit
 
-| Area | Original reference | Current source at audited commit | Reconciliation |
-| --- | --- | --- | --- |
-| Home | SC-60 and pages 05/07 | apps/web/src/app/tutor/page.tsx compact Lessons group, combined next/upcoming, real requests/availability; no prominent visible greeting in reviewed source | Recover hero and hierarchy while retaining real data and empty states |
-| Shell | Page 03, G-029/G-030, page 15 | apps/web/src/app/tutor/layout.tsx uses WorkspaceChrome, six destinations, extra Tutor tools row; Students/Lessons/Earnings/Resources inert | Assess actual chrome and mobile layout; preserve tool access and role gates |
-| Calendar | Page 15 16:15546 | Existing integrated seven-day booking/availability functionality; full current visual audit outstanding | Match visual hierarchy, preserve time geometry, hold/status distinctions and approved mobile behaviour |
-| Requests | Page 12 16:13408/16:13497 | Existing functional routes and lifecycle; full current source/visual audit outstanding | Contextual journey where safe, no lifecycle change |
-| Students | Page 15 16:15805/16:15850 | students-presentation.tsx generic two-column cards using parent kit, isolated t03 fixture/detail | Restore workspace context and intentional dense layout; retain minimal projection |
-| Lessons | Page 15 16:15992 | lessons-presentation.tsx generic cards with repeated scheduling fields; isolated t04 fixture | Restore intentional layout; preserve confirmed/completed semantics, no learning-record writes |
-| Dark/mobile | Pages 08–10 and global decisions | Exact theme and responsive visual fidelity unverified | Recover approval status, light first; no invented approval |
+| Area        | Original reference               | Current source at audited commit                                                                                                                            | Reconciliation                                                                                         |
+| ----------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Home        | SC-60 and pages 05/07            | apps/web/src/app/tutor/page.tsx compact Lessons group, combined next/upcoming, real requests/availability; no prominent visible greeting in reviewed source | Recover hero and hierarchy while retaining real data and empty states                                  |
+| Shell       | Page 03, G-029/G-030, page 15    | apps/web/src/app/tutor/layout.tsx uses WorkspaceChrome, six destinations, extra Tutor tools row; Students/Lessons/Earnings/Resources inert                  | Assess actual chrome and mobile layout; preserve tool access and role gates                            |
+| Calendar    | Page 15 16:15546                 | Existing integrated seven-day booking/availability functionality; full current visual audit outstanding                                                     | Match visual hierarchy, preserve time geometry, hold/status distinctions and approved mobile behaviour |
+| Requests    | Page 12 16:13408/16:13497        | Existing functional routes and lifecycle; full current source/visual audit outstanding                                                                      | Contextual journey where safe, no lifecycle change                                                     |
+| Students    | Page 15 16:15805/16:15850        | students-presentation.tsx generic two-column cards using parent kit, isolated t03 fixture/detail                                                            | Restore workspace context and intentional dense layout; retain minimal projection                      |
+| Lessons     | Page 15 16:15992                 | lessons-presentation.tsx generic cards with repeated scheduling fields; isolated t04 fixture                                                                | Restore intentional layout; preserve confirmed/completed semantics, no learning-record writes          |
+| Dark/mobile | Pages 08–10 and global decisions | Exact theme and responsive visual fidelity unverified                                                                                                       | Recover approval status, light first; no invented approval                                             |
 
 PR #98 exact corrected head b08f1b867b81180a38723f0ba21daa5efd1c39c7: CI 49957771377 four jobs green, 457 DB passes/one historical skip, 239 browser passes including six new checks, artifact 17072757381 retained desktop/mobile lesson screenshots; prior turn recorded inspection and tall mobile cards. Hosted fixture HTTP 404 on exact preview dpl_3NJn7m6MHssWGgY1a54onzychG2g. Squash merged development 53224d6bd0e2b34b9186eb827700bf3bbb42221c. Merged deployment verification outstanding. Functional acceptance does not establish design fidelity.
 
@@ -76,3 +76,9 @@ PR #98 exact corrected head b08f1b867b81180a38723f0ba21daa5efd1c39c7: CI 4995777
 - D06 resume T04.2c only after reconciliation review and owner direction; carry forward established visual criteria.
 
 For every subsequent UI slice identify exact approved reference and status before implementation, retain source/node/version and screenshot provenance, inspect actual desktop/mobile output in full shell and compare against reference, record deviations and decisions. Automated functional/geometry acceptance remains mandatory and does not substitute for visual fidelity. Consolidated subjective owner review remains required; no repetitive manual checks for equivalent engineering tests. Preserve all T02/T03, identity, safeguarding, provider/payment, scheduler, diagnostics removal, source branch cleanup, local preflight, production isolation and launch gates, including SC-343 historical regression evidence and outstanding Students timestamp audit. No main release, hosted writes, database changes, or changes to provider configurations.
+
+## D01 read-only rendered-reference retrieval — 18 December 2026
+
+- Figma MCP `get_screenshot` successfully rendered the actual approved page 07 Home v0.6 node `16:8807` at 1443 × 926, with a short-lived PNG URL; `download_assets` independently returned an export of the same node (323,033 bytes). This establishes a working **single-frame retrieval path** and an actual render response, without altering Figma. The URL and contents could not be saved into repository evidence because the execution environment could not resolve `www.figma.com` for download. Do not treat a temporary returned URL as a retained screenshot or a completed side-by-side audit.
+- Subsequent requests for other exact nodes returned Figma Starter-plan MCP tool-call-limit errors. Retrying repeatedly does not establish dependable multi-frame retrieval. The practical no-upgrade fallback is **manual Figma browser export of the exact recorded frames**, preserving node ID, exported PNG, dimensions, export date, design version and approval status in a versioned reference folder; compare these against retained exact-head browser screenshots. Do not replace original assets with recreations or imply later designs were approved.
+- D02 remains pending retained reference and implementation screenshot bytes. No pixel comparisons or visual modifications have been performed in this slice. Keep T04 feature expansion paused.
