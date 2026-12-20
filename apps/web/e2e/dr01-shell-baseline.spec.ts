@@ -18,9 +18,11 @@ async function signIn(page: Page, email: string): Promise<void> {
 test.describe('DR-01 authenticated shell baseline', () => {
   test.skip(!localStack, 'Requires isolated local Supabase');
 
-  test('captures Tutor Home and Calendar with real workspace chrome', async ({ page }, testInfo) => {
-    // Direct navigation after sign-in avoids changing the shared workspace preference.
-    await signIn(page, 'parent.tutor@local.studdy.test');
+  test('captures Tutor Home and Calendar with real workspace chrome', async ({
+    page,
+  }, testInfo) => {
+    // Active seeded profile; the multi-role chooser fixture has no tutor profile.
+    await signIn(page, 'tutor.b@local.studdy.test');
     await page.goto('/tutor');
     const header = page.getByRole('banner');
     const nav = header.getByRole('navigation', { name: 'Workspace', exact: true });
@@ -50,7 +52,8 @@ test.describe('DR-01 authenticated shell baseline', () => {
 
     const switcher = header.locator('summary').filter({ hasText: /^Tutor/ });
     await switcher.click();
-    await expect(header.getByRole('button', { name: 'Parent', exact: true })).toBeVisible();
+    await expect(header.getByText('Switch workspace', { exact: true })).toBeVisible();
+    await expect(header.getByRole('button', { name: 'Parent', exact: true })).toHaveCount(0);
     await switcher.click();
 
     await mkdir('test-results/screens', { recursive: true });
