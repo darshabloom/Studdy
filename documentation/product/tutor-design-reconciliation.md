@@ -114,3 +114,20 @@ Implementation captures: PR #100 head `54d338243341cc43c1ce8c8be7b08b40b3fb4a18`
 | Calendar           | 16:15546 (approval unverified): toolbar card and legend   | Text links, no legend; seven-day geometry correct; overlapping openings stack unreadably | D04.2 |
 
 Typeface and colour differences affect all workspaces, so they need their own slice with Parent and Student regressions. The rendered PR #64 baseline and the named historical PNGs remain outstanding, so D02 is not complete. None of this is owner visual acceptance, which stays reserved for D05.
+
+## D03.1 Tutor navigation — 30 December 2026
+
+References: 16:1535 (desktop light header) and 16:1709 (mobile light navigation), decisions G-029 and G-030. Tutor only; Parent and Student keep their existing navigation. Compared by eye with full-shell captures at 320, 390, 768, 1024, 1280 and 1440 px.
+
+Restored: rounded header card with the official logo; six destinations with icons and a filled rounded active state; fixed bottom Home / Calendar / Students / Lessons / More; a More sheet with a close button. Active fill #FFE6AC is sampled from the reference.
+
+Deliberate differences:
+
+- Students, Lessons, Earnings and Resources stay inert and are marked "Soon". The reference shows them as live.
+- No notification bell. Notifications do not exist, so showing one would imply something false.
+- More also holds Booking requests, Availability, Services, Getting paid and My profile, which the reference predates. It opens over the bottom bar as a modal sheet, so focus stays inside it.
+- The desktop Tutor tools row remains, because those tools have no home in the approved header. Where they belong is a D05 question.
+- The bottom bar serves widths below 1024 px, tablets included, because six labelled destinations do not fit there. Tablet designs are unapproved.
+- Workspace switcher and avatar keep their existing shared styling. Typeface and brand colours are D03.2.
+
+Known and unchanged: the Availability toolbar is 1 px too wide at 320 px (D04.2). Owner visual acceptance remains outstanding until D05.

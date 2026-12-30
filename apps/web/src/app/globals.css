@@ -44,6 +44,7 @@ body {
   --color-parent-sky: #f4f7fc;
   --color-parent-cream: #fff7e9;
   --color-studdy-orange: #fb6204;
+  --color-tutor-nav-active: #ffe6ac;
 }
 
 .parent-theme {
@@ -81,6 +82,16 @@ body {
  * Other routes keep the warning; the Tutor account menu retains the notice. */
 body:has([data-tutor-workspace='true']) [data-studdy-environment-banner] {
   display: none;
+}
+
+/* Keep focused controls and the progress notice clear of the bottom navigation. */
+@media (width < 64rem) {
+  html:has([data-bottom-nav]) {
+    scroll-padding-block: 5rem 6.5rem;
+  }
+  body:has([data-bottom-nav]) [data-navigation-feedback] {
+    bottom: calc(6rem + env(safe-area-inset-bottom));
+  }
 }
 
 /*

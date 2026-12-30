@@ -84,6 +84,7 @@ export function NavigationFeedback() {
   return (
     <div
       role="status"
+      data-navigation-feedback
       aria-live="polite"
       className="pointer-events-none fixed bottom-5 right-5 z-[2000] flex max-w-[min(92vw,22rem)] items-center gap-3 rounded-xl border border-surface-border bg-surface-card px-4 py-3 text-sm font-semibold text-text-primary shadow-lg"
     >
