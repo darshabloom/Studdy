@@ -82,3 +82,35 @@ For every subsequent UI slice identify exact approved reference and status befor
 - Figma MCP `get_screenshot` successfully rendered the actual approved page 07 Home v0.6 node `16:8807` at 1443 × 926, with a short-lived PNG URL; `download_assets` independently returned an export of the same node (323,033 bytes). This establishes a working **single-frame retrieval path** and an actual render response, without altering Figma. The URL and contents could not be saved into repository evidence because the execution environment could not resolve `www.figma.com` for download. Do not treat a temporary returned URL as a retained screenshot or a completed side-by-side audit.
 - Subsequent requests for other exact nodes returned Figma Starter-plan MCP tool-call-limit errors. Retrying repeatedly does not establish dependable multi-frame retrieval. The practical no-upgrade fallback is **manual Figma browser export of the exact recorded frames**, preserving node ID, exported PNG, dimensions, export date, design version and approval status in a versioned reference folder; compare these against retained exact-head browser screenshots. Do not replace original assets with recreations or imply later designs were approved.
 - D02 remains pending retained reference and implementation screenshot bytes. No pixel comparisons or visual modifications have been performed in this slice. Keep T04 feature expansion paused.
+
+## D02.1 retained visual evidence — 18 December 2026
+
+- Owner supplied ten original Figma canvas screenshots corresponding to nodes 16:1535, 16:1709, 16:8325, 16:8724, 16:8807, 16:10772, 16:15546, 16:15805, 16:15850 and 16:15992. They retain editor chrome and are not native frame exports or evidence of new approval. SC-60 remains authoritative; the exact named historical PNGs remain unrecovered.
+- Durable evidence: [Studdy DR-01 Library folder](https://chatgpt.com/library/d/6b246912bf6881918f4b849e84ae653b), `studdy-dr01-visual-evidence.zip`, Library ID `libfile_54479bc24d4881919962d13477f4af42`. Upload succeeded. Archive includes ten references, CI screenshots, six qualitative comparisons and provenance manifest. This is private Library storage, not repository binary storage.
+- Implementation images derive from PR #99 corrected head `75db74807c4bc2e8b762fff0b4676918a325cbba`, CI 50148132827, artifact 17159892227. Six pairs: desktop/mobile Home, desktop Calendar, Students, student detail and Lessons. Different data, dimensions and missing full workspace shell preclude pixel-equivalence claims.
+- Findings: recover student-first Home hero and restrained motifs; preserve calendar time geometry and status semantics; review compact student/lesson rows and contextual detail surfaces without enabling unsupported actions. Existing Tutor tools must retain access. Existing TopNavBar uses the approved logo and authorised workspace-switch server action. WorkspaceChrome rechecks identity, roles, onboarding and applicable MFA. No auth bypass is permitted.
+- PR #99 merged development `17123a8054255b16e6e366493370e916e392b5bd`, exact deployment `dpl_GJGrvuWrHpeEZZi8kNJ3zYzXfUtH` READY in Sydney, four mandatory CI jobs green. Historical PR #64 rendered baseline and current full-shell desktop/mobile captures remain outstanding. Use isolated authenticated Playwright identities and preserve all hosted fixture closure and other security gates. D03 visual changes remain gated; T04 expansion remains paused.
+
+## D02.1 full-shell baseline comparison — 30 December 2026
+
+Implementation captures: PR #100 head `54d338243341cc43c1ce8c8be7b08b40b3fb4a18`, local production build, synthetic seeded Tutor B, week of 28 December 2026. References: owner-supplied Figma canvas screenshots, compared by eye. Different data, dates and viewport widths; this is not a pixel comparison.
+
+| Capture                                  | Size        | SHA-256 (first 16) |
+| ---------------------------------------- | ----------- | ------------------ |
+| dr01-shell-home-desktop-chromium.png     | 1280 × 1081 | `906df83113a377a8` |
+| dr01-shell-home-mobile-chromium.png      | 1082 × 4308 | `08fef735e73ec180` |
+| dr01-shell-calendar-desktop-chromium.png | 1280 × 1040 | `7c8c7502f20a1a6e` |
+| dr01-shell-calendar-mobile-chromium.png  | 1082 × 3132 | `5bda3c7e809fe5a7` |
+
+| Area               | Reference                                                 | Observed                                                                                 | Slice |
+| ------------------ | --------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ----- |
+| Desktop navigation | 16:1535: icons, filled rounded active item                | Text only, gold underline; "Soon" captions knock four items off the baseline             | D03.1 |
+| Mobile navigation  | 16:1709: fixed bottom Home/Calendar/Students/Lessons/More | Six compressed items in a second top row, plus a wrapped Tutor tools row above content   | D03.1 |
+| Header             | 16:1535: floating rounded card, switcher, bell, avatar    | Full-width bar; no bell (notifications do not exist and must not be implied)             | D03.1 |
+| Heading typeface   | SC-60: Nunito                                             | Fraunces serif, loaded in the root layout and used across every workspace                | D03.2 |
+| Brand colours      | SC-60: #0B2D5C, #F6B61C, #F36F2B, #DDEBFF                 | `.parent-theme`: #001C44, #FBB800, #FB6204, #F4F7FC; shared with Parent and Student      | D03.2 |
+| Home hierarchy     | 16:8807: greeting, student-first Next lesson hero         | Setup card first, no visible greeting, small Next lesson strip                           | D04.1 |
+| Home motifs        | SC-60: restrained accents                                 | Two faint corner shapes only                                                             | D04.1 |
+| Calendar           | 16:15546 (approval unverified): toolbar card and legend   | Text links, no legend; seven-day geometry correct; overlapping openings stack unreadably | D04.2 |
+
+Typeface and colour differences affect all workspaces, so they need their own slice with Parent and Student regressions. The rendered PR #64 baseline and the named historical PNGs remain outstanding, so D02 is not complete. None of this is owner visual acceptance, which stays reserved for D05.

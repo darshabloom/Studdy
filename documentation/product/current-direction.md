@@ -4,7 +4,7 @@ Confirmed with product owner, 25 November 2026. This is the current baseline; de
 
 - Product: Studdy, a public multi-tutor platform.
 - Build order: Tutor workspace, Parent workspace, Student workspace, public website, Admin workspace, integrated launch testing. Necessary security and administrative foundations may precede their full interfaces.
-- Product owner focuses on using the product, feedback and product decisions. ChatGPT is the sole AI development partner.
+- Product owner focuses on using the product, feedback and product decisions. Claude is the sole AI development partner (owner-directed 30 December 2026, previously ChatGPT).
 - Preserve latest approved designs as the starting point; reconsider organically through testing.
 - Challenge unnecessary complexity and raise genuine uncertainties before implementation. Routine reversible engineering choices are delegated.
 - Preserve existing working code and architecture unless evidence warrants a change.

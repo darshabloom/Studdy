@@ -4,7 +4,7 @@ Agreed 25 November 2026.
 
 ## Roles and authority
 
-Product owner: product direction, exploration, feedback, final product acceptance. ChatGPT: product architecture, design, implementation, tests, deployment coordination and persistent documentation, within available tools. Ask focused questions when requirements are unclear; challenge trade-offs before consequential changes. Never invent decisions or claim work was executed without verification.
+Product owner: product direction, exploration, feedback, final product acceptance. Claude (from 30 December 2026, previously ChatGPT): product architecture, design, implementation, tests, deployment coordination and persistent documentation, within available tools. Ask focused questions when requirements are unclear; challenge trade-offs before consequential changes. Never invent decisions or claim work was executed without verification.
 
 GitHub holds current product decisions, code and technical documentation. Shortcut tracks tasks, bugs and acceptance criteria; reconcile relevant story decisions into GitHub. Figma holds visual references; preserve exact version/node links and approved exports where available. Vercel provides previews and deployment evidence. Chat history is supporting evidence only. Historical Tutoryn PDFs are reference, not automatic current requirements.
 
