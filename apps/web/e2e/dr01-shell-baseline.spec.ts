@@ -20,12 +20,14 @@ test.describe('DR-01 authenticated shell baseline', () => {
 
   test('captures Tutor Home and Calendar with real workspace chrome', async ({
     page,
+    isMobile,
   }, testInfo) => {
     // Active seeded profile; the multi-role chooser fixture has no tutor profile.
     await signIn(page, 'tutor.b@local.studdy.test');
     await page.goto('/tutor');
     const header = page.getByRole('banner');
-    const nav = header.getByRole('navigation', { name: 'Workspace', exact: true });
+    // One Workspace landmark at a time: in the header on desktop, along the bottom on a phone.
+    const nav = page.getByRole('navigation', { name: 'Workspace', exact: true });
     const main = page.getByRole('main');
     await expect(main.getByRole('heading', { name: 'Tutor dashboard' })).toBeAttached();
     await expect(header.getByRole('img', { name: 'Studdy' })).toBeVisible();
@@ -33,14 +35,20 @@ test.describe('DR-01 authenticated shell baseline', () => {
       'aria-current',
       'page',
     );
-    for (const label of ['Students', 'Lessons', 'Earnings', 'Resources']) {
+    const inert = isMobile
+      ? ['Students', 'Lessons']
+      : ['Students', 'Lessons', 'Earnings', 'Resources'];
+    for (const label of inert) {
       await expect(nav.getByLabel(`${label}, coming soon`, { exact: true })).toBeAttached();
       await expect(nav.getByRole('link', { name: label, exact: true })).toHaveCount(0);
     }
-    const tools = main.getByRole('navigation', { name: 'Tutor tools' });
+    const more = page.getByRole('dialog', { name: 'More' });
+    if (isMobile) await nav.getByRole('button', { name: 'More' }).click();
+    const tools = isMobile ? more : main.getByRole('navigation', { name: 'Tutor tools' });
     for (const label of ['Booking requests', 'Availability', 'Services', 'Getting paid']) {
       await expect(tools.getByRole('link', { name: label, exact: true })).toBeVisible();
     }
+    if (isMobile) await more.getByRole('button', { name: 'Close' }).click();
 
     const account = header.locator('summary[aria-label^="Account menu for "]');
     await account.focus();
