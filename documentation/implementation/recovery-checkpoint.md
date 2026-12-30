@@ -594,3 +594,14 @@ This closes the T00 scoped verification gates, not the public-launch security re
 - Owner approved on 30 December 2026: Next.js 15.5.31 into development and then `main`, and the Next.js 16 upgrade as the next slice, ahead of D03.2. The `main` change is dependency-only on its own branch from `main`; no unreleased development work goes with it.
 - 15.5.31 does not fix the lost-navigation defect: a single-click probe lost 10/60. Next.js 16 is the candidate correction and must be measured with the same probe.
 - Shortcut: the connected account belongs to a different workspace, so Studdy stories remain unread and unreconciled. T04 stays paused and all prior gates carry forward.
+
+## Next.js 15.5.31 released; Next.js 16 upgrade — 30 December 2026 NZDT
+
+- PR #102 head `413dfc0cf5e6070ee72eada3b88752a672955925`, CI 52670672045 four jobs green (251 Playwright passes, no flakes). Squash merged into development at `d2ea214846e3a88d649ec43f92bd3745e33c8ee5`.
+- **Release to main**, owner approved: PR #103, dependency-only (two files), CI 52670812999 four jobs green (425 DB passes/one skip, 214 Playwright passes, one flaky). The flake is the Parent student-edit stall (SC-343), corrected on development but still present on main. Squash merged at `2575e0a61487713d6d188913727312b04c459a68`; the Production deployment succeeded and public routes respond as before. No unreleased development work went with it.
+- Pre-existing fault found on main: public `/tutors` and tutor profile pages return HTTP 500, both before and after the release. Cause unknown; it needs the Vercel runtime logs (digest 929670906).
+- Next.js 16.5.3 on `chore/next-16-upgrade`. The only application change is removing the deprecated `preferredRegion` export; `apps/web/vercel.json` already pins `syd1` and was the setting that corrected the region (SC-149). No use of removed APIs was found. Turbopack is now the production bundler.
+- **Lost-navigation defect:** the same single-click availability probe lost 0/120 on 16.5.3, against 10/60 on 15.5.31 and 3/40 on 15.5.22. This supports the upgrade as the correction; keep watching CI for recurrence.
+- Local preflight on 16.5.3: typecheck and production build pass; full Playwright suite 251 passed, two intentional skips, no retries.
+- Deferred: renaming `middleware.ts` to `proxy.ts`. It is deprecated but supported, and the rename moves session checks from the edge to the Node.js runtime, so it needs its own slice with hosted sign-in evidence.
+- Outstanding: hosted signed-in checks on development after integration (Google and email sign-in, Tutor and Parent). Remaining dependency alerts are transitive or need separate review. T04 stays paused and all prior gates carry forward. Next: D03.2.
