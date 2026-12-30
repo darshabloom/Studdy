@@ -587,3 +587,10 @@ This closes the T00 scoped verification gates, not the public-launch security re
 - Local preflight against isolated loopback Supabase and a production build: 424 web unit tests passed; full Playwright suite 251 passed with two intentional layout skips and no retries. New coverage: one-row header at 1024/1280/1440 px, bottom bar clear of content at 320/390/768 px, 44 px targets, More keyboard/Escape/backdrop/focus return, tool access, restricted Tutor denial, Parent and Student unchanged.
 - Found and fixed during that preflight: destinations overlapping the switcher at 1024 px, the bar covering page ends on tablets, and the header wrapping at 320 px. Geometry checks must wait for real content, because the first version measured the loading skeleton and passed.
 - Exact-head CI and deployment evidence is recorded on the PR. All prior gates, the lost-navigation defect and the T04 pause carry forward. Next: D03.2 typeface and brand colours, with Parent and Student regressions.
+
+## D03.1 integrated; Next.js 15.5.31 patch — 30 December 2026 NZDT
+
+- D03.1 PR #101 head `6ce39dadded58b32226e6e8f507e41a320104894`, CI 52661768152 four jobs green (457 DB passes/one historical skip; 251 Playwright passes, two intentional layout skips, no flakes). Squash merged into development at `a1e4776c39299ccd8ade4561cb6e58a19abeebd8`; Vercel deployment succeeded and is behind Vercel authentication. Both DR-01 source branches are confirmed absent.
+- Owner approved on 30 December 2026: Next.js 15.5.31 into development and then `main`, and the Next.js 16 upgrade as the next slice, ahead of D03.2. The `main` change is dependency-only on its own branch from `main`; no unreleased development work goes with it.
+- 15.5.31 does not fix the lost-navigation defect: a single-click probe lost 10/60. Next.js 16 is the candidate correction and must be measured with the same probe.
+- Shortcut: the connected account belongs to a different workspace, so Studdy stories remain unread and unreconciled. T04 stays paused and all prior gates carry forward.
