@@ -23,6 +23,10 @@ export interface WorkspaceChromeProps {
    * both frames — only the furniture around them differs.
    */
   topNav?: readonly TopNavItem[];
+  /** Replaces the default top links, for a workspace with its own approved design. */
+  navigation?: ReactNode;
+  /** Small-screen navigation. Rendered only once access has been granted. */
+  bottomNav?: ReactNode;
   /** TOTP MFA required to enter (Platform Manager / Owner — approved 6 Aug 2026). */
   requireMfa?: boolean;
   children: ReactNode;
@@ -38,6 +42,8 @@ export async function WorkspaceChrome({
   navLinks = [],
   homeHref,
   topNav,
+  navigation,
+  bottomNav,
   requireMfa = false,
   children,
 }: WorkspaceChromeProps) {
@@ -132,10 +138,13 @@ export async function WorkspaceChrome({
   if (topNav !== undefined) {
     return (
       <TopNavFrame
+        floating={navigation !== undefined}
+        bottomNav={hasAccess ? bottomNav : undefined}
         bar={
           <TopNavBar
             homeHref={homeHref}
             items={topNav}
+            navigation={navigation}
             currentWorkspace={enteredWorkspace ?? accepts[0]!}
             workspaces={identity.workspaces}
             accountLabel={identity.displayName ?? identity.email ?? 'Your account'}

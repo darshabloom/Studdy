@@ -132,6 +132,32 @@ describe('WorkspaceChrome', () => {
     expect(rendersRestricted(result)).toBe(true);
   });
 
+  it('offers small-screen navigation only once access is granted', async () => {
+    const bottomNav = <div>BOTTOM</div>;
+    const render = () =>
+      WorkspaceChrome({
+        accepts: ['tutor'],
+        navItems: [],
+        topNav: [],
+        bottomNav,
+        homeHref: '/tutor',
+        children: null,
+      });
+    const offered = (element: ReactNode) =>
+      isValidElement(element) && (element.props as { bottomNav?: ReactNode }).bottomNav;
+
+    resolveRenderIdentity.mockResolvedValue(baseIdentity({ workspaces: ['tutor'] }));
+    expect(offered(await render())).toBe(bottomNav);
+
+    resolveRenderIdentity.mockResolvedValue(baseIdentity({ workspaces: ['parent'] }));
+    expect(offered(await render())).toBeUndefined();
+
+    resolveRenderIdentity.mockResolvedValue(
+      baseIdentity({ databaseAvailable: false, workspaces: [] }),
+    );
+    expect(offered(await render())).toBeUndefined();
+  });
+
   it('redirects to sign-in when there is no identity at all', async () => {
     resolveRenderIdentity.mockResolvedValue(null);
 

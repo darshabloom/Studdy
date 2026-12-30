@@ -1,33 +1,29 @@
+import type { Viewport } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { TutorBottomNav } from '@/components/layout/tutor-bottom-nav';
+import { TutorNavLinks } from '@/components/layout/tutor-nav-links';
 import { WorkspaceChrome } from '@/components/workspace/chrome';
-import type { TopNavItem } from '@/lib/parent/nav';
-
-/** The six approved sections. Unbuilt sections remain visible but inert. */
-const TUTOR_NAV: readonly TopNavItem[] = [
-  { label: 'Home', href: '/tutor', exact: true },
-  { label: 'Calendar', href: '/tutor/calendar' },
-  { label: 'Students', href: '/tutor/students', comingSoon: true },
-  { label: 'Lessons', href: '/tutor/lessons', comingSoon: true },
-  { label: 'Earnings', href: '/tutor/earnings', comingSoon: true },
-  { label: 'Resources', href: '/tutor/resources', comingSoon: true },
-];
-
-const TUTOR_TOOLS = [
-  { label: 'Booking requests', href: '/tutor/requests' },
-  { label: 'Availability', href: '/tutor/availability' },
-  { label: 'Services', href: '/tutor/services' },
-  { label: 'Getting paid', href: '/tutor/payments' },
-] as const;
+import { TUTOR_NAV, TUTOR_TOOLS } from '@/lib/tutor/nav';
 
 export const metadata = { title: 'Tutor workspace' };
 
+/** Lets the bottom navigation read the phone's safe-area insets. */
+export const viewport: Viewport = { viewportFit: 'cover' };
+
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <WorkspaceChrome accepts={['tutor']} navItems={[]} topNav={TUTOR_NAV} homeHref="/tutor">
+    <WorkspaceChrome
+      accepts={['tutor']}
+      navItems={[]}
+      topNav={TUTOR_NAV}
+      navigation={<TutorNavLinks />}
+      bottomNav={<TutorBottomNav />}
+      homeHref="/tutor"
+    >
       <nav
         aria-label="Tutor tools"
-        className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-surface-border pb-3 text-sm"
+        className="mb-4 hidden flex-wrap items-center gap-x-4 gap-y-2 border-b border-surface-border pb-3 text-sm lg:flex"
       >
         <span className="font-semibold text-parent-navy">Tutor tools</span>
         {TUTOR_TOOLS.map((tool) => (
